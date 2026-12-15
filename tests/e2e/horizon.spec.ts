@@ -87,9 +87,11 @@ test('no-script CV preserves six roles and all the readers', async ({ browser, b
     const page = await context.newPage();
     await page.goto(new URL('/#trivia', baseURL!).href);
     await expect(page.locator('#trivia')).toBeVisible();
+    await expect(page.locator('.static-story:visible')).toHaveCount(1);
     await expect(page.locator('.role')).toHaveCount(6);
     await page.locator('[href="#malleable"]').click();
     await expect(page.locator('#malleable')).toBeVisible();
+    await expect(page.locator('#trivia')).toBeHidden();
     await expect(page.locator('#malleable .story p').first()).toContainText('good typography');
   } finally {
     await context.close();
