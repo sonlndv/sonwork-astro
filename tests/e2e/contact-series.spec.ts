@@ -27,7 +27,7 @@ const retired = /How I use|planned series|planned topics|five practical|Always-o
 for (const theme of ['dark', 'light'] as const) {
   test(`About contacts have exact public links, focus and first-activation hitboxes (${theme})`, async ({ page, isMobile }) => {
     await page.emulateMedia({ colorScheme: theme });
-    await page.goto('/');
+    await page.goto('/profile');
     const row = page.getByRole('navigation', { name: 'Contact Son', exact: true });
     await expect(row.getByRole('link')).toHaveCount(4);
     for (const [name, href] of links) {
@@ -69,7 +69,7 @@ for (const theme of ['dark', 'light'] as const) {
   });
   test(`Series contains Me and OpenMaus, with native return navigation (${theme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme });
-    await page.goto('/');
+    await page.goto('/profile');
     await page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'Series', exact: true }).click();
     await expect(page).toHaveURL('/series');
     await expect(page.locator('main .rows > li')).toHaveCount(2);
@@ -146,7 +146,7 @@ for (const theme of ['dark', 'light'] as const) {
     const context = await browser.newContext({ javaScriptEnabled: false, colorScheme: theme, viewport: { width: 320, height: 667 } });
     try {
       const page = await context.newPage();
-      await page.goto(`${baseURL}/`);
+      await page.goto(`${baseURL}/profile`);
       const row = page.getByRole('navigation', { name: 'Contact Son', exact: true });
       await expect(row.getByRole('link')).toHaveCount(4);
       for (const [name, href] of links) {

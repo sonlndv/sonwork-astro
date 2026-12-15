@@ -95,7 +95,7 @@ export async function verifyRelease(base, expectedSha, output) {
   const tools = JSON.parse(readFileSync(new URL('../src/data/tools.json', import.meta.url), 'utf8'));
   const calendar = JSON.parse(readFileSync(new URL('../src/data/github-contributions.json', import.meta.url), 'utf8'));
   const retainedPaths = JSON.parse(readFileSync(new URL('../src/data/retained-series-slugs.json', import.meta.url), 'utf8')).map(slug => `/series/${slug}`);
-  for (const path of ['/', '/series', '/series/me', '/study', ...retainedPaths, openMausNotePath, '/project', '/about', '/work', '/work/trivia-hub', notePath, '/subscribe']) {
+  for (const path of ['/', '/profile', '/series', '/series/me', '/study', ...retainedPaths, openMausNotePath, '/project', '/about', '/work', '/work/trivia-hub', notePath, '/subscribe']) {
     await check(path, async () => {
       const response = await get(path);
       assert.equal(response.status, 200);
@@ -105,9 +105,22 @@ export async function verifyRelease(base, expectedSha, output) {
       assert.ok(body.includes(`href="https://sonwork.org${path}"`), 'canonical must use the production URL');
       assert.doesNotMatch(body, /\bdata-(?:signup-(?:url|key)|newsletter)=/);
       assert.doesNotMatch(body, /<form\b|<input\b|<button\b[^>]*type="submit"/);
+      if (path === '/') {
+        assert.match(body, /<h1[^>]*>\s*Sơn\s*<\/h1>/);
+        assert.match(body, /<canvas\b/);
+        for (const text of ['@sonldv', 'GitHub contributions', 'Perfeat', 'Trivia Hub', 'Omarchy Theme', 'Keymarchy', 'What is OpenMaus?', 'The joy of malleable products']) {
+          assert.ok(body.includes(text), 'missing CV content: ' + text);
+        }
+        for (const href of ['#built', '#experience', '#library', '/profile', 'mailto:tuanson.le03@gmail.com', 'https://github.com/sonlndv', 'https://x.com/sonldv', 'https://www.linkedin.com/in/sonle2003/']) {
+          assert.ok(body.includes('href="' + href + '"'), 'missing CV link: ' + href);
+        }
+        assert.equal([...body.matchAll(/<details class="role"/g)].length, 6);
+        assert.doesNotMatch(body, /signup-closed|href="\/subscribe"/);
+        return;
+      }
       const primary = /<nav\b[^>]*aria-label="Main"[^>]*>([\s\S]*?)<\/nav>/.exec(body)?.[1];
       assert.ok(primary, 'shared primary navigation must be present');
-      for (const [href, label] of [['/', 'About Me'], ['/series', 'Series'], ['/study', 'Study'], ['mailto:son@sonwork.org', 'Contact']]) assert.ok(primary.includes(`href="${href}"`) && primary.includes(label), `missing primary destination ${label}`);
+      for (const [href, label] of [['/profile', 'About Me'], ['/series', 'Series'], ['/study', 'Study'], ['mailto:son@sonwork.org', 'Contact']]) assert.ok(primary.includes(`href="${href}"`) && primary.includes(label), `missing primary destination ${label}`);
       assert.ok(!primary.includes('href="/writing"'), 'Writing is no longer a primary section');
       const progress = /<nav\b[^>]*aria-label="Pages in progress"[^>]*>([\s\S]*?)<\/nav>/.exec(body)?.[1];
       assert.ok(progress, 'unfinished pages must remain accessible in the footer');
@@ -117,10 +130,10 @@ export async function verifyRelease(base, expectedSha, output) {
       if (path === '/subscribe') {
         const notices = [...body.matchAll(/<p\b[^>]*class="signup-closed i18n"[^>]*data-vi="Sắp mở đăng ký\."[^>]*>Signup opens soon\.<\/p>/g)];
         assert.equal(notices.length, 1, 'legacy Subscribe must show one noninteractive notice, switched by the toggle');
-      } else if (path === '/') {
+      } else if (path === '/profile') {
         assert.doesNotMatch(body, /<p\b[^>]*class=["'][^"']*\bsignup-closed\b/);
       }
-      if (path === '/') {
+      if (path === '/profile') {
         const headline = /<h1\b[^>]*>([\s\S]*?)<\/h1>/.exec(body)?.[1];
         assert.ok(headline, 'About must retain its main headline');
         assert.equal(headline.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(), 'Trying things with AI.Learning as I go.', 'About headline text must survive animated span markup');

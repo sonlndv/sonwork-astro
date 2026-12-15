@@ -39,7 +39,7 @@ export function untranslatedNotePage(dist = 'dist', lang: 'en' | 'vi' = 'vi'): s
 
 // The main nav entry that should carry aria-current on a page.
 export function navSection(path: string): string | undefined {
-  if (path === '/') return '/';
+  if (path === '/profile') return '/profile';
   if (path === '/series' || path.startsWith('/series/')) return '/series';
   if (path === '/study') return '/study';
   if (path === '/hobbies') return '/hobbies';

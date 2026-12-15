@@ -10,7 +10,7 @@ import { expect, test } from '@playwright/test';
 // reflects exactly what's visible and what assistive tech reads.
 
 test('the language toggle localizes header, footer, skip-link text and the document language without changing the URL', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/profile');
   const toggle = page.locator('.lang-toggle');
   const firstNavLink = page.locator('.site-nav a').first();
   const firstFooterLink = page.locator('.footer-inner nav a').first();
@@ -22,7 +22,7 @@ test('the language toggle localizes header, footer, skip-link text and the docum
   await expect(firstFooterLink).toHaveText('All series');
 
   await toggle.click();
-  await expect(page).toHaveURL('/');
+  await expect(page).toHaveURL('/profile');
   await expect(page.locator('html')).toHaveAttribute('lang', 'vi');
   await expect(toggle).toHaveText('EN');
   await expect(toggle).toHaveAttribute('aria-label', 'EN — Chuyển sang tiếng Anh');
@@ -33,7 +33,7 @@ test('the language toggle localizes header, footer, skip-link text and the docum
 });
 
 test('the language choice persists across navigation and reload', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/profile');
   await page.locator('.lang-toggle').click();
   await page.getByRole('navigation', { name: 'Điều hướng chính', exact: true }).getByRole('link', { name: 'Loạt bài', exact: true }).click();
   await expect(page).toHaveURL('/series');
@@ -49,7 +49,7 @@ test('the language choice persists across navigation and reload', async ({ page 
 
 test('the language toggle stays reachable and tappable at a 320px width', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 900 });
-  await page.goto('/');
+  await page.goto('/profile');
   const toggle = page.locator('.lang-toggle');
   await expect(toggle).toBeVisible();
   const box = (await toggle.boundingBox())!;

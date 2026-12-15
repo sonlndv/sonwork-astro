@@ -1,6 +1,14 @@
 # Current Son. design
 
-On November 20, 2026, Son approved the ink-and-type homepage mockup and explicitly authorized applying it to the live site. The existing headline now uses clamp(2.25rem, 10.2vw, 4rem), 1.1 leading and four deliberate phone lines, retaining Space Mono, Geist, periwinkle, the ridge and all wording. Its four segments arrive over 640ms with 0/100/220/340ms delays; the final "as I go." text fragments receive a 2px underline drawing over 520ms after 480ms. The existing document stack and surrounding sections remain unchanged; no fixed-height hero or additional scroll owner is introduced.
+## Horizon homepage
+
+The English CV at / uses Geist, Space Mono, the open ridge, black or white ground and blue accents. The portrait is still. A single halftone mountain lake sits between the introduction and the work. It stays in view as the visitor scrolls through Projects, Experience and Reading. The section links follow native scrolling and can jump directly to a section. Keep the status labels and text rows, not thumbnails or cards.
+
+The sun, crescent and ridges change with the section. Boat steering preserves momentum and never restarts the independent bird or shark motion. A pause control and reduced motion keep the scene optional. The homepage is the only route with this animation. Projects have local readers; the writing readers use published English note content, leaving the original bilingual article URLs intact.
+
+## Bilingual profile and archive
+
+On November 20, 2026, Son approved the ink-and-type profile mockup and explicitly authorized applying it to the live site. The existing headline now uses clamp(2.25rem, 10.2vw, 4rem), 1.1 leading and four deliberate phone lines, retaining Space Mono, Geist, periwinkle, the ridge and all wording. Its four segments arrive over 640ms with 0/100/220/340ms delays; the final "as I go." text fragments receive a 2px underline drawing over 520ms after 480ms. The existing document stack and surrounding sections remain unchanged; no fixed-height hero or additional scroll owner is introduced.
 
 The shared theme control uses a 680ms circular native View Transition from the button centre to the farthest viewport corner. Existing link/button colour transitions pause during its snapshot so new-theme colours are complete. Reduced motion disables the opening and circular reveal; unsupported View Transitions retain immediate switching, and no JavaScript retains the complete static heading. No looping motion or additional libraries are introduced. Entrance easing is cubic-bezier(.22, 1, .36, 1), theme easing cubic-bezier(.4, 0, .2, 1). The inline underline deliberately animates background-size without layout movement and clones across wrapped text fragments.
 

@@ -5,7 +5,7 @@ const read = path => readFileSync(path, 'utf8');
 const retired = /How I use|planned series|planned topics|five practical|05\s*notes/i;
 
 test('About has the four exact public contact links, not a planned-series teaser', () => {
-  const home = read('src/pages/index.astro');
+  const home = read('src/pages/profile.astro');
   for (const href of ['mailto:son@sonwork.org', 'https://x.com/sonldv', 'https://github.com/sonlndv', 'https://www.linkedin.com/in/sonle2003/']) assert.ok(home.includes(`href="${href}"`), `missing ${href}`);
   assert.match(home, /aria-label="Contact Son"/);
   assert.doesNotMatch(home, retired);

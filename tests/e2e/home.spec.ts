@@ -10,7 +10,7 @@ for (const theme of ['dark', 'light'] as const) {
     const errors: string[] = []; const external: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('request', request => { if (new URL(request.url()).hostname !== '127.0.0.1') external.push(request.url()); });
-    await page.goto('/');
+    await page.goto('/profile');
     await expect(page.locator('h1')).toHaveText('Trying things with AI.Learning as I go.');
     await expect(page.locator('.home-intro')).toHaveText('I’m Son, a business guy in Vietnam, exploring how AI can help me automate work and build useful things.');
     await expect(page.locator('.tool-choice')).toHaveText(tools.map(tool => tool.name));
@@ -37,7 +37,7 @@ for (const theme of ['dark', 'light'] as const) {
   });
 
   test(`five tools preview on focus and persist real tap/click/keyboard selection (${theme})`, async ({ page, isMobile }) => {
-    await page.emulateMedia({ colorScheme: theme }); await page.goto('/');
+    await page.emulateMedia({ colorScheme: theme }); await page.goto('/profile');
     for (const tool of tools) {
       const button = page.getByRole('button', { name: tool.name, exact: true });
       await button.focus(); await expect(page.locator('#tool-purpose')).toHaveText(`${tool.name}: ${tool.purpose}`);
@@ -45,7 +45,7 @@ for (const theme of ['dark', 'light'] as const) {
       await expect(page.locator('.tool-choice[aria-pressed="true"]')).toHaveCount(1);
       if (isMobile) await button.tap(); else await button.click();
       await expect(page.locator('#tool-purpose')).toHaveText(`${tool.name}: ${tool.purpose}`);
-      await expect(page).toHaveURL('/');
+      await expect(page).toHaveURL('/profile');
       await expect(page.locator('[data-tools] a, [data-tools] [data-series]')).toHaveCount(0);
     }
     if (!isMobile) {
@@ -59,7 +59,7 @@ for (const theme of ['dark', 'light'] as const) {
   });
 
   test(`calendar pointer/touch details and single-tab arrow navigation without picker (${theme})`, async ({ page, isMobile }) => {
-    await page.emulateMedia({ colorScheme: theme }); await page.goto('/');
+    await page.emulateMedia({ colorScheme: theme }); await page.goto('/profile');
     const peak = page.locator('.calendar-day[data-date="2026-10-19"]');
     if (isMobile) await peak.tap(); else await peak.click();
     await expect(page.locator('#calendar-detail')).toHaveText('2026-10-19 · 632 contributions (UTC)');
@@ -84,7 +84,7 @@ for (const theme of ['dark', 'light'] as const) {
   test(`tools and all daily values remain available without JavaScript (${theme})`, async ({ browser, baseURL }) => {
     const context = await browser.newContext({ javaScriptEnabled: false, colorScheme: theme, viewport: { width: 390, height: 844 } });
     try {
-      const page = await context.newPage(); await page.goto(`${baseURL}/`);
+      const page = await context.newPage(); await page.goto(`${baseURL}/profile`);
       await expect(page.locator('.tool-choice').first()).toBeHidden();
       await expect(page.locator('.tools-static strong')).toHaveText(tools.map(tool => tool.name));
       await expect(page.locator('.tools-static span')).toHaveText(tools.map(tool => tool.purpose));
@@ -99,7 +99,7 @@ for (const theme of ['dark', 'light'] as const) {
 }
 
 test('Series, Study, Hobbies and unfinished pages stay reachable through native navigation and history', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/profile');
   const mainNav = () => page.getByRole('navigation', { name: 'Main', exact: true });
   const progressNav = () => page.getByRole('navigation', { name: 'Pages in progress', exact: true });
   await mainNav().getByRole('link', { name: 'Series', exact: true }).click();
@@ -119,10 +119,10 @@ test('Series, Study, Hobbies and unfinished pages stay reachable through native 
   await expect(page.locator('h1')).toHaveText('Coming soon.');
   await expect(page.locator('main .row, main .work-card, main .build-entry')).toHaveCount(0);
   await page.getByRole('link', { name: 'Back to About Me', exact: false }).click();
-  await expect(page).toHaveURL('/');
+  await expect(page).toHaveURL('/profile');
   await page.goBack(); await expect(page).toHaveURL('/project');
-  await page.goForward(); await expect(page).toHaveURL('/');
+  await page.goForward(); await expect(page).toHaveURL('/profile');
   await mainNav().getByRole('link', { name: 'About Me', exact: true }).click();
-  await expect(page).toHaveURL('/');
+  await expect(page).toHaveURL('/profile');
   await expect(page.getByRole('navigation', { name: 'Contact Son' })).toBeVisible();
 });

@@ -20,7 +20,7 @@ for (const width of [390, 1440]) for (const theme of ['dark', 'light'] as const)
     const context = await browser.newContext({ javaScriptEnabled, colorScheme: theme, viewport: { width, height: 900 } });
     await context.addInitScript(theme => localStorage.setItem('theme', theme), theme);
     const page = await context.newPage();
-    for (const path of ['/', '/series', '/series/me', '/study', '/hobbies', ...retainedPaths, openMausNotePath, '/project', '/about', '/work', '/work/trivia-hub', '/series/me/the-joy-of-malleable-products', '/subscribe']) {
+    for (const path of ['/', '/profile', '/series', '/series/me', '/study', '/hobbies', ...retainedPaths, openMausNotePath, '/project', '/about', '/work', '/work/trivia-hub', '/series/me/the-joy-of-malleable-products', '/subscribe']) {
       expect((await page.goto(`${baseURL}${path}`))?.status()).toBe(200);
       await expect(page.locator('h1')).toBeVisible();
       await expect(page.locator('.draft-label')).toHaveCount(0);
@@ -28,6 +28,25 @@ for (const width of [390, 1440]) for (const theme of ['dark', 'light'] as const)
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await expect(page.locator('form, input, button[type="submit"]')).toHaveCount(0);
       await expect(page.locator('[data-signup-url], [data-signup-key], [data-newsletter]')).toHaveCount(0);
+      if (path === '/') {
+        await expect(page.locator('h1')).toHaveText('Sơn');
+        await expect(page.locator('.index-links a')).toHaveText(['Projects', 'Experience', 'Reading']);
+        await expect(page.locator('.project-name:visible')).toHaveText(['Perfeat', 'Trivia Hub', 'Omarchy Theme', 'Keymarchy']);
+        await expect(page.locator('.timeline details')).toHaveCount(6);
+        await expect(page.locator('.post-title')).toHaveText(['What is OpenMaus?', 'The joy of malleable products']);
+        await expect(page.locator('#mail')).toHaveAttribute('href', 'mailto:tuanson.le03@gmail.com');
+        await expect(page.locator('.archive-link')).toHaveAttribute('href', '/profile');
+        await expect(page.locator('.signup-closed, [href="/subscribe"]')).toHaveCount(0);
+        if (javaScriptEnabled) {
+          await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+          await expect(page.locator('.crossing canvas')).toBeVisible();
+          await page.locator('[data-mode=ridge]').click();
+          await expect(page.locator('.weekly')).toBeVisible();
+        } else {
+          await expect(page.locator('.calendar-fallback tr')).toHaveCount(366);
+        }
+        continue;
+      }
       await expect(page.getByRole('navigation', { name: 'Main', exact: true }).locator('ul a')).toHaveText(['About Me', 'Series', 'Study', 'Hobbies', 'Contact']);
       await expect(page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'Series', exact: true })).toHaveAttribute('href', '/series');
       await expect(page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'Study', exact: true })).toHaveAttribute('href', '/study');
@@ -38,7 +57,7 @@ for (const width of [390, 1440]) for (const theme of ['dark', 'light'] as const)
       if (path === '/subscribe') {
         await expect(page.locator('.signup-closed')).toHaveText('Signup opens soon.');
         await expect(page.locator('.signup-closed')).toBeVisible();
-      } else if (path === '/') {
+      } else if (path === '/profile') {
         await expect(page.locator('.signup-closed')).toHaveCount(0);
       }
       if (path === '/subscribe') {
@@ -46,7 +65,7 @@ for (const width of [390, 1440]) for (const theme of ['dark', 'light'] as const)
         await expect(page.getByRole('link', { name: 'son@sonwork.org', exact: true })).toHaveAttribute('href', 'mailto:son@sonwork.org');
         await expect(page.locator('main').getByRole('link', { name: 'All series', exact: true })).toHaveAttribute('href', '/series');
       }
-      if (path === '/') {
+      if (path === '/profile') {
         await expect(page.locator('.home-intro')).toContainText('Vietnam');
         const contacts = page.getByRole('navigation', { name: 'Contact Son', exact: true });
         await expect(contacts.getByRole('link')).toHaveText(['son@sonwork.org', 'X @sonldv', 'GitHub sonlndv', 'LinkedIn in/sonle2003']);
@@ -66,7 +85,7 @@ for (const width of [390, 1440]) for (const theme of ['dark', 'light'] as const)
       if (path === '/project') {
         await expect(page.locator('h1')).toHaveText('Coming soon.');
         await expect(page.locator('main .work-card, main .build-entry')).toHaveCount(0);
-        await expect(page.locator('.project-coming .go')).toHaveAttribute('href', '/');
+        await expect(page.locator('.project-coming .go')).toHaveAttribute('href', '/profile');
       }
       if (retainedPaths.includes(path) && path !== openMausPath) {
         await expect(page.locator('main')).toHaveText('Series.Coming soon');
@@ -156,7 +175,7 @@ for (const width of [390, 1440]) for (const theme of ['dark', 'light'] as const)
       await expect(page).toHaveURL(`${baseURL}${to}`);
     }
     await page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'About Me', exact: true }).click();
-    await expect(page).toHaveURL(`${baseURL}/`);
+    await expect(page).toHaveURL(`${baseURL}/profile`);
     await expect(page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'About Me', exact: true })).toHaveAttribute('aria-current', 'page');
     expect((await page.request.get('/series/always-on-agents/available-isnt-always-thinking')).status()).toBe(404);
     expect((await page.request.get('/series/always-on-agents')).status()).toBe(404);

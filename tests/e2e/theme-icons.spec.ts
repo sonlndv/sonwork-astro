@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 for (const theme of ['dark', 'light'] as const) {
   test(`approved sun/moon control is a labelled 44px target and persists choice (${theme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme });
-    await page.goto('/');
+    await page.goto('/profile');
     const toggle = page.locator('.theme-toggle');
     const initial = theme === 'dark' ? 'sun' : 'moon';
     const next = theme === 'dark' ? 'light' : 'dark';

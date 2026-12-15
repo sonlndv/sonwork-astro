@@ -12,13 +12,13 @@ const path = Astro.url.pathname.replace(/\/index\.html$/, '/').replace(/\.html$/
 const canonical = new URL(path, Astro.site);
 const robotsOff = noIndex;
 const nav = [
-  { href: '/', label: 'About Me', labelVi: 'Giới thiệu' },
+  { href: '/profile', label: 'About Me', labelVi: 'Giới thiệu' },
   { href: '/series', label: 'Series', labelVi: 'Loạt bài' },
   { href: '/study', label: 'Study', labelVi: 'Học tập' },
   { href: '/hobbies', label: 'Hobbies', labelVi: 'Sở thích' },
   { href: 'mailto:son@sonwork.org', label: 'Contact', labelVi: 'Liên hệ' },
 ];
-const current = (href: string) => href === '/' ? path === '/' : path === href || path.startsWith(`${href}/`);
+const current = (href: string) => path === href || path.startsWith(`${href}/`);
 const speculationRules = JSON.stringify({ prefetch: [{ where: { href_matches: '/*' }, eagerness: 'moderate' }] });
 ---
 <!doctype html>
@@ -59,11 +59,11 @@ const speculationRules = JSON.stringify({ prefetch: [{ where: { href_matches: '/
     <style is:inline set:html={[fontsCss, globalCss].join('\n')}></style>
     <script type="speculationrules" is:inline set:html={speculationRules}></script>
   </head>
-  <body class:list={{ 'home-sections': path === '/' }}>
+  <body class:list={{ 'home-sections': path === '/profile' }}>
     <a class="skip-link" href="#main"><span class="i18n" data-vi="Đến nội dung chính">Skip to content</span></a>
     <header class="site-header">
       <div class="frame header-bar">
-        <a class="wordmark" href="/" aria-label="Son. — About Me" data-i18n-attr="aria-label" data-vi-aria-label="Son. — Giới thiệu"><SonBrand /></a>
+        <a class="wordmark" href="/" aria-label="Son. — Home" data-i18n-attr="aria-label" data-vi-aria-label="Son. — Trang chủ"><SonBrand /></a>
         <nav class="site-nav" aria-label="Main" data-i18n-attr="aria-label" data-vi-aria-label="Điều hướng chính">
           <ul>{nav.map(item => <li><a href={item.href} aria-current={current(item.href) ? 'page' : undefined}><span class="i18n" data-vi={item.labelVi}>{item.label}</span></a></li>)}</ul>
         </nav>

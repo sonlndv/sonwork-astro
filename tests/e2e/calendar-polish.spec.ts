@@ -6,7 +6,7 @@ for (const theme of ['dark', 'light'] as const) for (const width of [320, 390, 7
   test(`shared frame and chart-only calendar at ${width}px (${theme})`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
-    await page.goto('/'); await page.evaluate(() => document.fonts.ready);
+    await page.goto('/profile'); await page.evaluate(() => document.fonts.ready);
     await expect(page.locator('[data-tool-controls]')).toBeVisible();
     await expect(page.locator('.home-feature, .planned-preview')).toHaveCount(0);
     const selectors = ['.header-bar', 'main.frame', '.about-opening', '.about-tools', '.github-calendar', '.footer-inner'];
@@ -71,7 +71,7 @@ for (const theme of ['dark', 'light'] as const) for (const width of [320, 390, 7
 test('newest dates remain visible as the untouched calendar narrows', async ({ page }) => {
   await page.route('**/api/github-calendar', route => route.abort());
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/');
+  await page.goto('/profile');
   const region = page.locator('.calendar-scroll');
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 900 });

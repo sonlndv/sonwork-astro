@@ -21,6 +21,15 @@ for (const path of builtPages()) {
 
     test('marks its section without marking a Contact destination as the current page', async ({ page }) => {
       await page.goto(path);
+      if (path === '/') {
+        const cv = page.getByRole('navigation', { name: 'CV navigation' });
+        await expect(cv.locator('a[data-go]')).toHaveText(['Projects', 'Experience', 'Reading']);
+        await expect(cv.locator('[aria-current="location"]')).toHaveAttribute('href', '#built');
+        await expect(page.locator('.archive-link')).toHaveAttribute('href', '/profile');
+        await expect(page.locator('#mail')).toHaveAttribute('href', 'mailto:tuanson.le03@gmail.com');
+        await expect(page.locator('a[href="/subscribe"]')).toHaveCount(0);
+        return;
+      }
       const nav = page.getByRole('navigation', { name: 'Main' });
       const current = nav.locator('a[aria-current="page"]');
       const section = navSection(path);

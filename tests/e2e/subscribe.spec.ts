@@ -5,7 +5,7 @@ for (const javaScriptEnabled of [true, false]) for (const colorScheme of ['dark'
     test.use({ javaScriptEnabled, colorScheme });
 
     test('only legacy Subscribe shows a closed notice; Home has no signup affordance', async ({ page }) => {
-      for (const path of ['/', '/subscribe/']) {
+      for (const path of ['/', '/profile', '/subscribe/']) {
         await page.goto(path);
         const notice = page.locator('.signup-closed');
         if (path === '/subscribe/') {
@@ -36,14 +36,14 @@ for (const javaScriptEnabled of [true, false]) for (const colorScheme of ['dark'
     });
 
     test('Contact remains a truthful mailto, and primary destinations are native', async ({ page }) => {
-      for (const path of ['/', '/series', '/series/me', '/series/me/the-joy-of-malleable-products', '/study', '/project', '/about/', '/work/', '/work/trivia-hub/', '/subscribe/']) {
+      for (const path of ['/profile', '/series', '/series/me', '/series/me/the-joy-of-malleable-products', '/study', '/project', '/about/', '/work/', '/work/trivia-hub/', '/subscribe/']) {
         expect((await page.goto(path))?.status()).toBe(200);
         const nav = page.getByRole('navigation', { name: 'Main', exact: true });
         const contact = page.getByRole('navigation', { name: 'Archive and contact' }).getByRole('link', { name: 'Contact', exact: true });
         await expect(contact).toHaveAttribute('href', 'mailto:son@sonwork.org');
         await expect(nav.getByRole('link', { name: 'Subscribe', exact: true })).toHaveCount(0);
         await nav.getByRole('link', { name: 'About Me', exact: true }).click();
-        await expect(page).toHaveURL(/\/$/);
+        await expect(page).toHaveURL('/profile');
         await expect(page.locator('h1')).toHaveText('Trying things with AI.Learning as I go.');
         await expect(nav.getByRole('link', { name: 'About Me', exact: true })).toHaveAttribute('aria-current', 'page');
       }

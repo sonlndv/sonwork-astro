@@ -15,6 +15,19 @@ for (const theme of ['dark', 'light'] as const) test(`shared Mounty typography a
   page.on('request', request => { if (new URL(request.url()).hostname !== '127.0.0.1') failures.push(`external: ${request.url()}`); });
   for (const path of builtPages()) {
     await page.goto(path); await page.evaluate(() => document.fonts.ready);
+    if (path === '/') {
+      await expect(page.locator('canvas')).toHaveCount(1);
+      await expect(page.locator('.crossing canvas')).toBeVisible();
+      await expect(page.locator('.mtn-scene, .companion, doop-use, .mounty-review, [data-doop-action]')).toHaveCount(0);
+      await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(0, 0, 0)');
+      await expect(page.locator('h1')).toHaveCSS('font-family', /^Geist/);
+      await expect(page.locator('.wordmark')).toHaveCSS('font-family', /Space Mono/);
+      await page.locator('#theme').click();
+      await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+      await page.locator('#theme').click();
+      await page.evaluate(() => localStorage.removeItem('theme'));
+      continue;
+    }
     await expect(page.locator('.mtn-scene, .companion, canvas, doop-use, .mounty-review, [aria-label="Private theme preview"], [data-doop-action]')).toHaveCount(0);
     const material = await page.locator('body').evaluate(el => {
       const body = getComputedStyle(el);
@@ -44,12 +57,12 @@ for (const theme of ['dark', 'light'] as const) test(`shared Mounty typography a
     expect(headings.length, path).toBeGreaterThan(0);
     for (const heading of headings) {
       expect(heading.family, path).toMatch(/^Space Mono(?: Sonwork)?$/);
-      if (path === '/') {
+      if (path === '/profile') {
         expect(heading.weight, path).toBe('700');
         expect(heading.tracking, path).toBe('normal');
       }
     }
-    if (path === '/') {
+    if (path === '/profile') {
       const display = await page.locator('h1').evaluate(el => ({ size: Number.parseFloat(getComputedStyle(el).fontSize), width: innerWidth }));
       expect(display.size).toBeCloseTo(Math.min(64, Math.max(36, display.width * .102)));
     }
@@ -59,7 +72,7 @@ for (const theme of ['dark', 'light'] as const) test(`shared Mounty typography a
     expect(loadedFonts.some(face => /^Space Mono(?: Sonwork)?$/.test(face.family) && face.weight === '400'), `${path}: real label font loaded`).toBe(true);
     expect(loadedFonts.some(face => /^Geist(?: Sonwork)?$/.test(face.family) && face.weight === '400'), `${path}: real reading font loaded`).toBe(true);
     expect(await page.locator('.wordmark').evaluate(el => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
-    if (path === '/') {
+    if (path === '/profile') {
       const timing = await page.evaluate(() => document.getAnimations().filter(a => a.playState === 'running').map(a => a.effect!.getTiming()));
       for (const motion of timing) {
         expect(motion.iterations).toBe(1);
@@ -80,7 +93,7 @@ for (const theme of ['dark', 'light'] as const) test(`shared Mounty typography a
 });
 
 test('theme choice survives rapid toggles, keyboard, routes and reload', async ({ page }) => {
-  await page.emulateMedia({ colorScheme: 'dark' }); await page.goto('/');
+  await page.emulateMedia({ colorScheme: 'dark' }); await page.goto('/profile');
   const toggle = page.locator('.theme-toggle');
   await toggle.focus(); await page.keyboard.press('Enter');
   await expect(toggle).toBeFocused(); await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
@@ -95,14 +108,14 @@ test('theme choice survives rapid toggles, keyboard, routes and reload', async (
 test('storage denial keeps theme usable without errors', async ({ page }) => {
   await page.addInitScript(() => { Object.defineProperty(Storage.prototype, 'getItem', { value: () => { throw new DOMException('Denied'); } }); Object.defineProperty(Storage.prototype, 'setItem', { value: () => { throw new DOMException('Denied'); } }); });
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
-  await page.emulateMedia({ colorScheme: 'dark' }); await page.goto('/');
+  await page.emulateMedia({ colorScheme: 'dark' }); await page.goto('/profile');
   await page.locator('.theme-toggle').click(); await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   expect(errors).toEqual([]);
 });
 
 test('forced colours keeps the flat backdrop, native contact links and focus', async ({ page }) => {
   await page.emulateMedia({ forcedColors: 'active' });
-  await page.goto('/');
+  await page.goto('/profile');
   expect(await page.locator('body').evaluate(el => {
     const backdrop = getComputedStyle(el, '::before');
     return backdrop.display !== 'none' && !['none', 'normal'].includes(backdrop.content) && backdrop.backgroundImage !== 'none';
@@ -115,7 +128,7 @@ test('forced colours keeps the flat backdrop, native contact links and focus', a
 
 test('opening reveals its four lines in order and finishes as readable static text', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('/');
+  await page.goto('/profile');
   await page.evaluate(() => {
     document.documentElement.classList.remove('js');
     void document.body.offsetHeight;
@@ -145,7 +158,7 @@ test('opening reveals its four lines in order and finishes as readable static te
 
 test('theme reveals final link colours in a circle from the button and restores normal interactions', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' });
-  await page.goto('/');
+  await page.goto('/profile');
   const toggle = page.locator('.theme-toggle');
   const box = await toggle.boundingBox();
   if (!box) throw new Error('Theme button must have visible geometry');
@@ -183,7 +196,7 @@ for (const mode of ['reduced', 'unsupported'] as const) {
   test(`theme switches immediately when motion is ${mode}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'dark', reducedMotion: mode === 'reduced' ? 'reduce' : 'no-preference' });
     if (mode === 'unsupported') await page.addInitScript(() => { Object.defineProperty(document, 'startViewTransition', { value: undefined }); });
-    await page.goto('/');
+    await page.goto('/profile');
     if (mode === 'reduced') {
       expect(await page.evaluate(() => document.getAnimations().filter(animation => animation instanceof CSSAnimation && ['ink-arrive', 'ink-stroke'].includes(animation.animationName)).length)).toBe(0);
       expect(await page.locator('.ink-line').evaluateAll(nodes => nodes.map(el => Number(getComputedStyle(el).opacity)))).toEqual([1, 1, 1, 1]);
