@@ -885,6 +885,24 @@ function initChapters() {
 
   selectSection('built', false);
   lake.init(followScroll);
+  if ('IntersectionObserver' in window) {
+    const entrances = new IntersectionObserver((entries, observer) => {
+      for (const { target, isIntersecting, boundingClientRect } of entries) {
+        if (!isIntersecting) continue;
+        observer.unobserve(target);
+        if (boundingClientRect.top < innerHeight / 2) continue;
+        playInk(
+          target,
+          { opacity: [0.44, 1], translate: ['0 12px', '0 0'] },
+          {
+            duration: 240,
+            easing: 'ease-out',
+          },
+        );
+      }
+    });
+    for (const row of all('#cv .project, #cv details.role')) entrances.observe(row);
+  }
   q('.index-links').onkeydown = (e) => {
     if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) return;
     e.preventDefault();

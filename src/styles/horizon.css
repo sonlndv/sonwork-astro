@@ -979,16 +979,3 @@ body[data-home].list-index #cv #library .post .date{margin:0;font:440 15px var(-
  .static-story{width:var(--lane);margin-inline:auto}
 }
 @media print{.mast,.index-links{display:none}}
-@supports(animation-timeline:view()){
- @media(prefers-reduced-motion:no-preference){
-  body[data-home]:not(.reading,.shelf-page) #cv :is(.project,details.role){
-   animation:shore-rise linear both;
-   animation-timeline:view();
-   animation-range:entry 0% entry 70%
-  }
-  @keyframes shore-rise{
-   from{opacity:.44;translate:0 12px}
-   to{opacity:1;translate:0 0}
-  }
- }
-}

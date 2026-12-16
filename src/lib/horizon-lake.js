@@ -665,6 +665,7 @@ export function createLake(frame, summitMotion, lockedDepth) {
     g = range.getContext('2d', { alpha: false });
   let w = 0,
     h = 0,
+    canvasHeight = 0,
     dpr = 1,
     shore = 0,
     sceneDepth = 0,
@@ -1202,7 +1203,7 @@ export function createLake(frame, summitMotion, lockedDepth) {
     const top = bankWidth ? Math.max(0, Math.floor(-view.lift * dpr)) : 0;
     const bottom = bankWidth ? Math.min(h, Math.ceil((visibleDepth - view.lift) * dpr)) : h;
     if (bankWidth) {
-      ctx.clearRect(0, bottom, w, c.height - bottom);
+      ctx.clearRect(0, bottom, w, canvasHeight - bottom);
       ctx.save();
       ctx.beginPath();
       ctx.rect(0, 0, w, bottom);
@@ -1311,13 +1312,14 @@ export function createLake(frame, summitMotion, lockedDepth) {
   }
   const control = document.getElementById('helm'),
     rest = document.getElementById('rest');
-  let prints, worker, layers, loading, requested;
+  let prints, worker, layers, loading, requested, reveal;
   function applyPrints({ id, terrain, sun }) {
     if (id !== requested) {
       terrain.close?.();
       sun.close?.();
       return;
     }
+    const firstFrame = !prints;
     prints?.terrain.close?.();
     prints?.sun.close?.();
     prints = { terrain, sun };
@@ -1325,6 +1327,9 @@ export function createLake(frame, summitMotion, lockedDepth) {
     dirty = true;
     syncControl();
     draw();
+    if (firstFrame && motionAllowed && frame.animate) {
+      reveal = frame.animate({ opacity: [0, 1] }, { duration: 180, easing: 'ease-out' });
+    }
     wake();
   }
   async function loadLayers() {
@@ -1361,22 +1366,27 @@ export function createLake(frame, summitMotion, lockedDepth) {
       return;
     }
     dpr = Math.min(2, 4096 / c.clientWidth);
-    const width = Math.round(c.clientWidth * dpr),
-      height = Math.round(c.clientHeight * dpr);
+    const width = Math.round(c.clientWidth * dpr);
+    canvasHeight = Math.round(c.clientHeight * dpr);
     h = Math.round(surface.clientHeight * dpr);
     bankWidth =
       wide.matches && !document.body.classList.contains('shelf-page')
         ? Math.max(0, Math.round((c.clientWidth - column.offsetWidth) / 2) - 7)
         : 0;
-    banks.resize(bankWidth, frame.clientHeight, dpr);
+    const outputDensity = bankWidth ? Math.min(dpr, window.devicePixelRatio || 1) : dpr;
+    const outputWidth = Math.round(c.clientWidth * outputDensity);
+    const outputHeight = Math.round(c.clientHeight * outputDensity);
+    banks.resize(bankWidth, frame.clientHeight, outputDensity);
     sceneDepth = Math.min(h, Math.round(lockedDepth() * dpr));
     shore = Math.round(sceneDepth * 0.72) + dpr * lakeTrim(h / dpr, sceneDepth / dpr);
-    const id = [width, height, h, bankWidth, sceneDepth, light].join();
+    const id = [width, canvasHeight, outputWidth, outputHeight, h, bankWidth, sceneDepth, light].join();
     if (id === requested) return;
     requested = id;
     ready = false;
-    if (width !== w) w = c.width = range.width = width;
-    if (height !== c.height) c.height = height;
+    if (width !== w) w = range.width = width;
+    if (outputWidth !== c.width) c.width = outputWidth;
+    if (outputHeight !== c.height) c.height = outputHeight;
+    ctx.setTransform(outputWidth / w, 0, 0, outputHeight / canvasHeight, 0, 0);
     const sampleHeight = Math.ceil(shore) + 2;
     if (range.height !== sampleHeight) range.height = sampleHeight;
     const job = { id, width, shore, depth: sceneDepth, light };
@@ -1398,7 +1408,7 @@ export function createLake(frame, summitMotion, lockedDepth) {
     let down = null;
     const point = (e) => {
       const r = c.getBoundingClientRect();
-      return { x: clamp01((e.clientX - r.left) / r.width), y: ((e.clientY - r.top) * c.height) / r.height };
+      return { x: clamp01((e.clientX - r.left) / r.width), y: ((e.clientY - r.top) * canvasHeight) / r.height };
     };
     control.onpointerdown = (e) => {
       if (!e.isPrimary || e.button !== 0) return;
@@ -1478,6 +1488,7 @@ export function createLake(frame, summitMotion, lockedDepth) {
         paused = false;
         wake();
       } else {
+        reveal?.cancel();
         syncScroll();
         paused = true;
         cancelAnimationFrame(raf);
@@ -1487,6 +1498,7 @@ export function createLake(frame, summitMotion, lockedDepth) {
       syncControl();
     };
     summitMotion.addEventListener('change', (event) => {
+      reveal?.cancel();
       motionAllowed = event.matches;
       ripples = [];
       syncControl();
