@@ -884,7 +884,7 @@ function initChapters() {
   });
 
   selectSection('built', false);
-  lake.init();
+  lake.init(followScroll);
   q('.index-links').onkeydown = (e) => {
     if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) return;
     e.preventDefault();

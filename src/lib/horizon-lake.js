@@ -1443,7 +1443,7 @@ export function createLake(frame, summitMotion, lockedDepth) {
     };
   }
 
-  function init() {
+  function init(syncScroll) {
     const resize = new ResizeObserver(size);
     for (const el of [c, surface, column]) resize.observe(el);
     window.addEventListener('resize', size);
@@ -1474,9 +1474,17 @@ export function createLake(frame, summitMotion, lockedDepth) {
 
     connectHelm();
     rest.onclick = () => {
-      paused = !paused;
+      if (paused) {
+        paused = false;
+        wake();
+      } else {
+        syncScroll();
+        paused = true;
+        cancelAnimationFrame(raf);
+        raf = 0;
+        if (dirty || toneDirty) tick(performance.now());
+      }
       syncControl();
-      if (!paused) wake();
     };
     summitMotion.addEventListener('change', (event) => {
       motionAllowed = event.matches;
