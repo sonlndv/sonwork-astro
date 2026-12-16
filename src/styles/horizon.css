@@ -857,13 +857,22 @@ body[data-home] .connect .social a{width:var(--slot);min-width:var(--slot);heigh
 body:not(.shelf-page) .stage{position:sticky;top:var(--bar);z-index:4;height:var(--depth,var(--water));margin:0 0 calc(var(--water) - var(--depth,var(--water)));background:var(--bg)}
 .stage .crossing{position:absolute;inset:0;display:block;overflow:hidden;width:100%;height:100%;margin:0}
 body:not(.shelf-page) .crossing{mask-image:linear-gradient(to bottom,transparent,#000 5% 79%,transparent 99%)}
-.stage canvas{display:block;width:100%;height:100%}
-body:not(.shelf-page) .stage canvas{height:var(--water);transform:translate3d(0,var(--lift,0px),0);max-height:none}
-#rest{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y pinch-zoom;cursor:pointer;background:transparent}
-#rest:focus-visible{outline-offset:-12px}
+.stage :is(.surface,canvas){display:block;width:100%;height:100%}
+body:not(.shelf-page) .stage .surface{height:var(--water);transform:translate3d(0,var(--lift,0px),0)}
+#helm{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y pinch-zoom;cursor:crosshair;background:transparent}
+#helm:active{cursor:grabbing!important}
+#helm:focus-visible{outline-offset:-12px}
+#rest{min-height:44px;color:var(--minor)}
+#rest:hover{color:var(--accent)}
+@media(min-width:1000px){
+ body:not(.shelf-page) .stage{overflow:visible}
+ body:not(.shelf-page) .stage .crossing{height:calc(100dvh - var(--bar));pointer-events:none;mask-image:none}
+ body:not(.shelf-page) .stage canvas{height:calc(100dvh - var(--bar) + var(--trim,0px));max-height:none}
+}
 .activity{display:flow-root}
 body[data-home] .activity .heat{margin-top:calc(clamp(21px,3svh,34px) + var(--entry-gap,0px));scroll-margin-top:calc(var(--water) - var(--after-water) + var(--entry-gap,0px) + 11px);margin-bottom:0;column-gap:6px}
 body[data-home] .activity .plot-mode button{min-width:44px}
+body[data-home] .activity .heat .plot-mode{margin-right:-4px}
 .activity .heat :is(.weekly,.days){touch-action:pan-y}
 .activity .days i{aspect-ratio:auto}
 body[data-home] #cv>.group[data-chapter]{width:var(--lane);margin:0 auto;padding:0 0 24px;display:block;min-height:0}
@@ -886,6 +895,15 @@ body[data-home] #cv>.foot,body[data-home] .index-links{width:var(--lane);margin:
 body[data-home] .foot .wordmark{display:inline-flex;align-items:center;justify-content:center;position:static;font-family:'Space Mono',monospace;color:var(--accent);width:32px;height:44px}
 .foot .wordmark svg{width:26px}
 .foot .farewell{display:flex;gap:10px;align-items:center}
+@media(min-width:1100px){
+ body[data-home]{--lane:clamp(850px,72vw,1030px);--intro:min(818px,100% - 2 * var(--pad))}
+ body[data-home] .profile .connect{max-width:708px}
+ body[data-home] .activity .heat :is(.weekly,.days){height:clamp(82px,9.7svh,118px)}
+ body[data-home] #cv>.group .role .job{grid-template-columns:17% 34% 1fr;gap:clamp(24px,2vw,38px)}
+ body[data-home] #cv .project .desc{font-size:clamp(17px,1.35vw,21px)}
+ body[data-home] #cv .project{padding-block:clamp(14px,2.25svh,24px)}
+ body[data-home] #cv .project .project-title{gap:11px}
+}
 body[data-home]:not(.shelf-page) #cv .onward{width:100%;font-size:clamp(21px,2vw,29px);margin-top:6px;padding-top:22px}
 body[data-home]:not(.shelf-page,.library-preview) #library #notes{display:none}
 body.shelf-page .wrap{padding-top:var(--bar)!important}

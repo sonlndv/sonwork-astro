@@ -158,9 +158,9 @@ const description =
       </header>
       <div class="stage">
         <div class="crossing">
-          <canvas aria-hidden="true"></canvas>
-          <button id="rest" hidden aria-label="Pause lake animation"></button>
+          <div class="surface"><canvas aria-hidden="true"></canvas></div>
         </div>
+        <button id="helm" hidden aria-label="Steer the sailboat. Tap the water or use the left and right arrows."></button>
       </div>
       <div class="activity">
         <section class="heat" aria-labelledby="total">
@@ -589,6 +589,7 @@ const description =
             <a class="archive-link" href="/profile">
               About &amp; tools
             </a>
+            <button id="rest" hidden>Pause lake animation</button>
             <button class="back" id="top">
               Back to top
               <svg viewBox="0 0 24 24" aria-hidden="true">

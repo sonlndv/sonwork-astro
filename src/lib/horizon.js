@@ -692,7 +692,7 @@ function followScroll() {
   const bar = mast.offsetHeight,
     height = innerHeight;
   const start = q('.profile').getBoundingClientRect().bottom;
-  const full = q('.crossing canvas').clientHeight;
+  const full = q('.crossing .surface').clientHeight;
   if (!full) return;
   const compact = Math.min(full, lockedDepth());
   const still = !summitMotion.matches;
@@ -704,7 +704,10 @@ function followScroll() {
   const work = q('#experience').getBoundingClientRect().top;
   const near = curve((distance - trim * 0.55) / Math.max(145, trim * 0.47 + Math.min(175, height * 0.22)));
   stage.style.setProperty('--depth', depth + 'px');
-  stage.style.setProperty('--lift', (-easeOut(lakeTrim(full, compact))).toFixed(2) + 'px');
+  const crop = lakeTrim(full, compact);
+  const lift = -easeOut(crop);
+  stage.style.setProperty('--trim', crop + 'px');
+  stage.style.setProperty('--lift', lift.toFixed(2) + 'px');
   const root = document.documentElement.style;
   root.setProperty(
     '--entry-gap',
@@ -713,6 +716,8 @@ function followScroll() {
   root.setProperty('--after-water', compact + 'px');
   root.setProperty('--water-safe', bar + compact + 18 + 'px');
   lake.compose(still ? 1 : near, full, {
+    depth,
+    lift,
     y: scrollY,
     top: start - bar,
     work,
