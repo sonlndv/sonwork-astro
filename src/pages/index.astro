@@ -4,6 +4,7 @@ import { formatDate } from '../lib/content';
 import { getLogicalNotes, getSeries } from '../lib/series';
 import { calendarLayout } from '../lib/contribution-calendar.mjs';
 import calendar from '../data/horizon-calendar.json';
+import ValleyTrain from '../components/ValleyTrain.astro';
 import '../styles/horizon.css';
 
 const parents = (await getSeries()).filter((series) => !series.data.draft);
@@ -44,7 +45,7 @@ const description =
     <link rel="canonical" href="https://sonwork.org/" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="alternate" type="application/rss+xml" href="/rss.xml" title="Son." />
-    <link rel="preload" href="/fonts/geist-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/source-sans-3-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <script type="speculationrules" is:inline set:html={rules}></script>
     <script is:inline>
       try {
@@ -56,7 +57,7 @@ const description =
     <a class="jump" href="#content">
       Skip to content
     </a>
-    <nav class="folio-head" aria-label="CV navigation">
+    <header class="mast">
       <a class="wordmark" href="#cv" aria-label="Son. — CV home">
         <svg viewBox="0 0 48 36" fill="none" aria-hidden="true">
           <path
@@ -69,32 +70,33 @@ const description =
         </svg>
         <span>Son.</span>
       </a>
-      <div class="index-links">
-        <span class="waypoint" aria-hidden="true"></span>
-        <a href="#built" data-go="built">
-          Projects
-        </a>
-        <a href="#experience" data-go="experience">
-          Experience
-        </a>
-        <a href="#library" data-go="library">
-          Reading
-        </a>
-      </div>
+      <nav class="destinations" aria-label="Main destinations">
+        <a href="#cv" data-dest="about" aria-current="page">About &amp; CV</a>
+        <a href="#index" data-dest="writing">Writing &amp; Reading</a>
+      </nav>
       <button id="theme" aria-label="Switch to light mode" title="Switch to light mode">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="12" cy="12" r="4"></circle>
           <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19"></path>
         </svg>
       </button>
-    </nav>
+    </header>
     <main class="wrap" tabindex="-1">
+      <div class="stage">
+        <div class="crossing">
+          <canvas aria-hidden="true"></canvas>
+        </div>
+        <div class="controls">
+          <button hidden id="rest" aria-label="Pause lake animation"></button>
+          <button hidden id="sound" aria-label="Chapter sounds" aria-pressed="false"></button>
+        </div>
+      </div>
       <header class="profile">
         <div class="identity">
           <img class="portrait" fetchpriority="high" alt="" width="100" height="100" src="/horizon/son.webp" />
           <div>
             <div class="byline">
-              <h1>Sơn</h1>
+              <div class="greeting">I’m <h1>Sơn</h1><span>.</span></div>
               <a class="handle" href="https://x.com/sonldv" target="_blank" rel="noopener noreferrer">
                 @sonldv
               </a>
@@ -173,12 +175,6 @@ const description =
               </a>
             </div>
           </div>
-          <a class="shelf-link" href="#library">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 6C9 4 5 4 2.5 5v14c3-1 6.5-1 9.5 1 3-2 6.5-2 9.5-1V5c-2.5-1-6.5-1-9.5 1Zm0 0v14"></path>
-            </svg>
-            Reading &amp; writing
-          </a>
         </div>
       </header>
       <div id="content">
@@ -272,11 +268,12 @@ const description =
               </button>
             </div>
           </section>
-          <div class="crossing">
-            <canvas aria-hidden="true"></canvas>
-            <button hidden id="rest" aria-label="Pause lake animation"></button>
-          </div>
           <section data-chapter="built" class="group">
+            <svg class="vignette cabin" viewBox="0 0 480 210" aria-hidden="true">
+              <path class="smoke" d="M369 61 C377 46 354 39 377 25 S379 12 389 2" />
+              <path class="lit" d="M303 121h10m6 0h9m33 2h10m7 0h10m-70 -23h10" />
+              <path class="reflection" d="M307 153h34m-26 6h13m25 1h11m-43 6h22m-6 9h24" />
+            </svg>
             <div class="heading">
               <h2 id="built">What I’ve built</h2>
             </div>
@@ -366,21 +363,12 @@ const description =
             </div>
           </section>
 
-          <div class="threshold" aria-hidden="true">
-            <i></i>
-            <svg width="30" height="23" viewBox="0 0 48 36" fill="none">
-              <path
-                d="M5 28 L18 7 L28 22 M25 17 L31 11 L43 28"
-                pathLength="1"
-                stroke="currentColor"
-                stroke-width="2.5"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              ></path>
-            </svg>
-            <i></i>
-          </div>
           <section data-chapter="experience" class="group">
+            <svg class="vignette rail" viewBox="0 0 480 220" aria-hidden="true">
+              <g transform="translate(0 101)">
+                <ValleyTrain />
+              </g>
+            </svg>
             <div class="heading">
               <h2 id="experience">Experience</h2>
               <button id="expand-work" hidden>
@@ -388,15 +376,19 @@ const description =
               </button>
             </div>
             <div class="timeline">
-              <details class="role" open="">
+              <details class="role">
                 <summary>
-                  <div>
+                  <div class="job">
+                    <div class="job-meta">
+                      <span class="date">Jan 2026 – Present</span>
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="m6 9 6 6 6-6"></path>
+                      </svg>
+                    </div>
                     <h3>Business operations</h3>
+                    <span class="where-work">Trading company · Vietnam</span>
+                    <p>I help run the business and improve how purchasing, warehouse and sales teams work together.</p>
                   </div>
-                  <span class="date">Jan 2026–Present</span>
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="m6 9 6 6 6-6"></path>
-                  </svg>
                 </summary>
                 <ul class="role-copy">
                   <li>
@@ -420,13 +412,17 @@ const description =
               </details>
               <details class="role">
                 <summary>
-                  <div>
-                    <h3>Venture investing</h3>
+                  <div class="job">
+                    <div class="job-meta">
+                      <span class="date">Jan – Dec 2025</span>
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="m6 9 6 6 6-6"></path>
+                      </svg>
+                    </div>
+                    <h3>Investment analyst</h3>
+                    <span class="where-work">Venture fund · Southeast Asia</span>
+                    <p>I sourced and closed deals and helped founders raise money across a portfolio of 20+ companies.</p>
                   </div>
-                  <span class="date">Jan–Dec 2025</span>
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="m6 9 6 6 6-6"></path>
-                  </svg>
                 </summary>
                 <ul class="role-copy">
                   <li>Reported directly to the general partner as the fund’s sole analyst.</li>
@@ -447,13 +443,17 @@ const description =
               </details>
               <details class="role">
                 <summary>
-                  <div>
-                    <h3>Venture capital internship</h3>
+                  <div class="job">
+                    <div class="job-meta">
+                      <span class="date">Oct 2024 – Jan 2025</span>
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="m6 9 6 6 6-6"></path>
+                      </svg>
+                    </div>
+                    <h3>Venture capital intern</h3>
+                    <span class="where-work">Venture fund · Retail and education technology</span>
+                    <p>I screened companies, helped with due diligence and wrote investment memos.</p>
                   </div>
-                  <span class="date">Oct 2024–Jan 2025</span>
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="m6 9 6 6 6-6"></path>
-                  </svg>
                 </summary>
                 <ul class="role-copy">
                   <li>Sourced investment opportunities and helped the team close deals.</li>
@@ -465,13 +465,17 @@ const description =
               </details>
               <details class="role">
                 <summary>
-                  <div>
+                  <div class="job">
+                    <div class="job-meta">
+                      <span class="date">Jul – Oct 2024</span>
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="m6 9 6 6 6-6"></path>
+                      </svg>
+                    </div>
                     <h3>Strategy consulting intern</h3>
+                    <span class="where-work">Market entry consulting · Southeast Asia</span>
+                    <p>I coordinated research for companies deciding how to enter new markets.</p>
                   </div>
-                  <span class="date">Jul–Oct 2024</span>
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="m6 9 6 6 6-6"></path>
-                  </svg>
                 </summary>
                 <ul class="role-copy">
                   <li>
@@ -482,13 +486,17 @@ const description =
               </details>
               <details class="role">
                 <summary>
-                  <div>
+                  <div class="job">
+                    <div class="job-meta">
+                      <span class="date">Jul – Oct 2024 · Alongside consulting</span>
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="m6 9 6 6 6-6"></path>
+                      </svg>
+                    </div>
                     <h3>Business development</h3>
+                    <span class="where-work">Client services · Go-to-market strategy</span>
+                    <p>I contacted 50 prospective clients a day and tracked outreach and project progress.</p>
                   </div>
-                  <span class="date">Jul–Oct 2024</span>
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="m6 9 6 6 6-6"></path>
-                  </svg>
                 </summary>
                 <ul class="role-copy">
                   <li>
@@ -502,13 +510,17 @@ const description =
               </details>
               <details class="role">
                 <summary>
-                  <div>
+                  <div class="job">
+                    <div class="job-meta">
+                      <span class="date">2022 – 2024</span>
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="m6 9 6 6 6-6"></path>
+                      </svg>
+                    </div>
                     <h3>Student support</h3>
+                    <span class="where-work">University · Student services</span>
+                    <p>I answered questions from students and families and followed up with university teams.</p>
                   </div>
-                  <span class="date">2022–2024</span>
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="m6 9 6 6 6-6"></path>
-                  </svg>
                 </summary>
                 <ul class="role-copy">
                   <li>
@@ -520,60 +532,46 @@ const description =
               </details>
             </div>
           </section>
-          <section class="group small" aria-labelledby="leadership">
-            <div class="heading">
-              <h2 id="leadership">Project leadership</h2>
-            </div>
-            <h3>Charity project · FinTech Club</h3>
-            <p class="cv-fact">
-              Led a 12-person team that raised VND 120 million against a VND 40 million target. The project
-              won Best Project of the Semester.
-            </p>
-          </section>
-          <section class="group small">
-            <div class="heading">
-              <h2 id="education">Education</h2>
-            </div>
-            <div class="education">
-              <span>
-                <strong>Bachelor of Economics &amp; Finance</strong>
-              </span>
-              <span class="date">Vietnam · 2021–Sep 2024</span>
-            </div>
-          </section>
-          <section class="group small" aria-labelledby="skills">
-            <div class="heading">
-              <h2 id="skills">Tools &amp; languages</h2>
-            </div>
-            <dl class="cv-skills">
-              <dt>Tools</dt>
-              <dd>Excel, SQL and R</dd>
-              <dt>Languages</dt>
-              <dd>Vietnamese (native), English (professional)</dd>
-            </dl>
-          </section>
-          <div class="threshold" aria-hidden="true">
-            <i></i>
-            <svg width="30" height="23" viewBox="0 0 48 36" fill="none">
-              <path
-                d="M5 28 L18 7 L28 22 M25 17 L31 11 L43 28"
-                pathLength="1"
-                stroke="currentColor"
-                stroke-width="2.5"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              ></path>
-            </svg>
-            <i></i>
-          </div>
           <section id="library" data-chapter="library" class="group small" tabindex="-1">
-            <div class="heading">
-              <h2>Reading &amp; writing</h2>
+            <div class="reading-hero" id="index">
+              <div class="library-title">
+                <h2><a href="#index" data-dest="writing">Writing &amp; reading</a></h2>
+                <p class="library-sub">My essays on tools and making things, and a shelf of writing by others.</p>
+              </div>
+              <svg class="vignette study" viewBox="0 0 426 250" aria-hidden="true">
+                <clipPath id="window">
+                  <rect x="223" y="114" width="60" height="26" />
+                  <rect x="288" y="114" width="85" height="26" />
+                </clipPath>
+                <g clip-path="url(#window)">
+                  <g transform="translate(223 138) scale(.313)">
+                    <ValleyTrain />
+                  </g>
+                </g>
+                <defs>
+                  <radialGradient id="lamplight">
+                    <stop stop-color="var(--accent)" stop-opacity=".7" />
+                    <stop offset="1" stop-color="var(--accent)" stop-opacity="0" />
+                  </radialGradient>
+                </defs>
+                <circle class="lamp" cx="350" cy="182" r="47" fill="url(#lamplight)" />
+                <path class="smoke" d="M321 204 C328 196 313 193 324 184 S322 178 325 174" />
+              </svg>
             </div>
-            <p class="shelf-intro">Things I read, pieces I write, and notes I want to keep.</p>
-            <div class="shelf-buttons" hidden role="group" aria-label="Filter entries"></div>
-            <div id="my-entries"></div>
+            <div class="shelf-tools" hidden>
+              <div class="shelf-buttons" role="group" aria-label="Filter by author">
+                <button data-filter="writing">My writing</button>
+                <button data-filter="read">Other authors</button>
+              </div>
+              <button class="index-toggle">
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  <path d="M2 4h1M7 4h11M2 10h1M7 10h11M2 16h1M7 16h11" />
+                </svg>
+                <span>Separate lists</span>
+              </button>
+            </div>
             <div id="notes">
+              <h3 class="index-label">My writing · {notes.length}</h3>
               {notes.map(({ title, date, slug }, i) => (
                 <a class="post" data-page={i + 4} href={'#' + slug}>
                   <span class="post-title">{title}</span>
@@ -581,15 +579,27 @@ const description =
                 </a>
               ))}
             </div>
-            <p class="shelf-empty" hidden="">
-              No notes shared yet.
-            </p>
+            <div id="my-entries" hidden>
+              <h3 class="index-label">Other authors</h3>
+              <p class="shelf-empty">No links shared yet.</p>
+            </div>
           </section>
+          <nav class="index-links" aria-label="CV navigation">
+              <span class="waypoint" aria-hidden="true"></span>
+              <a href="#built" data-go="built">
+                Projects
+              </a>
+              <a href="#experience" data-go="experience">
+                Experience
+              </a>
+              <a href="#library" data-go="library">
+                Reading
+              </a>
+            </nav>
           <footer class="foot">
             <div class="farewell">
-              <span>30min with me</span>
               <a class="foot-email" href="mailto:tuanson.le03@gmail.com">
-                Email me <span aria-hidden="true">↗</span>
+                Email me <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"></path></svg>
               </a>
             </div>
             <a class="archive-link" href="/profile">

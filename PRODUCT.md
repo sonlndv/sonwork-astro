@@ -12,7 +12,7 @@ People who come across Son's work: developers, people in the Omarchy and coding-
 
 ## Product Purpose
 
-Son. (sonwork.org) opens with Sơn’s English CV: a short introduction and contribution calendar, text-only projects, work experience, education and writing. The bilingual About page and its five tools remain at /profile. Newsletter signup is disabled. Closed newsletter information remains at `/subscribe`, not on the homepage.
+Son. (sonwork.org) opens on About & CV: Sơn’s introduction, contribution calendar, text-only projects and six roles. Writing & Reading groups Sơn’s essays and links to other authors, with separate lists for browsing summaries. The bilingual About page and its five tools remain at /profile. Newsletter signup is disabled. Closed newsletter information remains at `/subscribe`, not on the homepage.
 
 ## Positioning
 
@@ -20,7 +20,7 @@ Son is learning by trying. Explain the difference between an idea, a local teach
 
 ## Operating Context
 
-- Static Astro 7 site, with MDX collections for series and nested notes as well as retained draft posts, work, side-projects and pages. Homepage navigation scrolls to Projects, Experience and Reading. The footer links to About & tools. Shared navigation on the bilingual pages is About Me `/profile`, Series `/series`, Study `/study` and native Contact `mailto:son@sonwork.org`. Study says Coming soon; Project remains an explicitly unfinished footer destination.
+- Static Astro 7 site, with MDX collections for series and nested notes as well as retained draft posts, work, side-projects and pages. The two homepage destinations share one document. The CV keeps its Projects, Experience and Reading anchors, and the footer links to About & tools. Shared navigation on the bilingual pages is About Me `/profile`, Series `/series`, Study `/study` and native Contact `mailto:son@sonwork.org`. Study says Coming soon; Project remains an explicitly unfinished footer destination.
 - Son's final review amendment replaces Writing with Series: the index lists published series, each series lists its notes, and Me contains the approved note The joy of malleable products at `/series/me/the-joy-of-malleable-products`. Other retained Series URLs stay generic Coming soon, never retired topic titles or a curriculum. Compatibility slugs remain separate from tool identities/purposes. All unapproved MDX drafts/history remain untouched; their routes stay noindex in preview and absent from release.
 - Old Writing index/article URLs redirect to Series and the nested Me note. `/work`, `/about`, `/subscribe`, RSS and deliberate legacy redirects remain reachable. About has a compact wrapping public contact row: email son@sonwork.org, X @sonldv, GitHub sonlndv and LinkedIn in/sonle2003. Distinct profile spellings are intentional. Contact remains a truthful mailto, never a form or outgoing message.
 - Content is written first and flipped from `draft: true` by Son once he approves it. Preview builds use `SHOW_DRAFTS=true`.

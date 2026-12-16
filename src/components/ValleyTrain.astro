@@ -1,0 +1,13 @@
+<g class="valley-train">
+  {[0, 1, 2, 3].map((car) => (
+    <g transform={`translate(${car * 49} 0)`}>
+      <rect width="47" height="14" y="-14" fill="var(--bg)" />
+      <path d="M0 -14 H47 M0 -1 H47" stroke="var(--accent)" stroke-width="1.2" />
+      <path d="M4 -7 H45" stroke="var(--title)" stroke-linecap="butt" stroke-width="4" stroke-dasharray="4 3" />
+    </g>
+  ))}
+  <path d="M179 -14 V-21 H187 V-14" fill="var(--bg)" />
+  <path d="M178 -21 H188" stroke="var(--accent)" stroke-width="1.5" />
+  <circle cx="194" cy="-6" r="2.5" fill="var(--title)" />
+  <path class="smoke" d="M183 -23 Q175 -31 157 -30 T110 -42" stroke="var(--accent)" stroke-width="1.6" />
+</g>

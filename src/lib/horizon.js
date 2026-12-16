@@ -84,7 +84,10 @@ function renderCalendar() {
   q('.months').innerHTML = days
     .map((d, i) => {
       if (i !== 0 && !d.date.endsWith('-01')) return '';
-      const month = new Date(d.date).toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' });
+      const month = new Date(d.date).toLocaleDateString('en-US', {
+        month: 'short',
+        timeZone: 'UTC',
+      });
       return (
         '<span style="grid-column:' +
         (i > days.length - 21 ? '-3 / -1' : 1 + Math.ceil((i + offset) / 7) + ' / span 2') +
@@ -160,7 +163,7 @@ function drawPage() {
     panel = q('.read');
   document.title = titleFor(i) + ' · Sơn';
   panel.classList.toggle('project-story', !post);
-  const back = element('button', 'back', 'Back to my CV');
+  const back = element('button', 'back', post ? 'Back to writing' : 'Back to my CV');
   back.dataset.back = '';
   back.insertAdjacentHTML('afterbegin', icon('left'));
   panel.replaceChildren(
@@ -222,7 +225,11 @@ function traceRow(row, back = false, delay = 0) {
       { transform: 'scaleX(1)', opacity: 0.64, offset: 0.62 },
       { transform: 'scaleX(1)', opacity: 0 },
     ],
-    { duration: back ? 670 : 630, delay, easing: 'cubic-bezier(.22,.69,.23,1)' },
+    {
+      duration: back ? 670 : 630,
+      delay,
+      easing: 'cubic-bezier(.22,.69,.23,1)',
+    },
   );
 }
 function signIndex() {
@@ -321,7 +328,7 @@ function route(i, initial = false) {
   q('.read').hidden = i === null;
   if (i === null) {
     q('.reader-meter').hidden = true;
-    document.title = 'Sơn · @sonldv';
+    destination(location.hash.slice(1));
     const row = returnRow || q(`[data-page="${prev}"]`);
     returnRow = null;
     selectSection(Number(row?.dataset.page) >= 4 ? 'library' : 'built', false);
@@ -355,7 +362,7 @@ function visit(i) {
     history.pushState(
       i === null ? null : { fromCV: true, projectY: scrollY, originPage: i, readingDepth: 0 },
       '',
-      i === null ? '#cv' : '#' + routes[i],
+      i === null ? (current >= 4 ? '#' + shelfView : '#cv') : '#' + routes[i],
     );
   }
   route(i);
@@ -363,17 +370,24 @@ function visit(i) {
 function locationPage(initial) {
   backPending = false;
   const i = routes.indexOf(location.hash === '#mount' ? 'omarchy-theme' : location.hash.slice(1));
-  route(i < 0 ? null : i, initial === true);
   const part = location.hash.slice(1);
+  const wasReading = current !== null;
+  if (i === -1 && !wasReading) {
+    destination(part);
+    if (!sections.includes(part)) scrollTo(0, 0);
+  }
+  route(i < 0 ? null : i, initial === true);
+  if (wasReading && i < 0) return;
   if (sections.includes(part) && initial === true) {
     const startHere = () => {
       if (current === null && location.hash === '#' + part) goChapter(part, false);
     };
     startHere();
-    window.addEventListener('load', () => requestAnimationFrame(startHere), { once: true });
+    window.addEventListener('load', () => requestAnimationFrame(startHere), {
+      once: true,
+    });
   } else if (sections.includes(part) && part !== activePart) goChapter(part);
 }
-window.addEventListener('popstate', locationPage);
 window.addEventListener('hashchange', locationPage);
 q('.jump').onclick = (e) => {
   e.preventDefault();
@@ -425,7 +439,6 @@ q('#copy').onclick = async () => {
     input.scrollIntoView({ block: 'nearest' });
   }
 };
-const kinds = { read: 'Read', writing: 'Writing', note: 'Note' };
 let filter = 'all';
 function element(tag, cls, text) {
   const el = document.createElement(tag);
@@ -433,58 +446,164 @@ function element(tag, cls, text) {
   if (text !== undefined) el.textContent = text;
   return el;
 }
-function renderShelf() {
-  const group = q('.shelf-buttons'),
-    available = new Set(['writing', ...shelf.map((item) => item.kind)]);
-  group.hidden = available.size < 2;
-  if (!group.hidden && !group.children.length)
-    for (const [value, label] of Object.entries({
-      all: 'All',
-      read: 'Reads',
-      writing: 'Writing',
-      note: 'Notes',
-    })) {
-      if (value !== 'all' && !available.has(value)) continue;
-      const b = element('button', '', label);
-      b.dataset.filter = value;
-      b.onclick = () => {
-        filter = value;
-        renderShelf();
-      };
-      group.append(b);
-    }
-  for (const b of group.children) b.setAttribute('aria-pressed', b.dataset.filter === filter);
-  const dest = q('#my-entries');
-  dest.replaceChildren();
-  for (const item of shelf.filter((x) => filter === 'all' || x.kind === filter)) {
-    const row = element('details', 'shelf-entry'),
-      summary = element('summary'),
-      text = element('p', 'shelf-text', item.text);
-    summary.append(
-      element('strong', '', item.title),
-      element('small', '', kinds[item.kind] + ' · ' + item.date),
-    );
-    row.append(summary);
-    if (item.text) row.append(text);
-    if (item.url) {
-      const link = element('a', 'external', 'Visit source');
-      link.href = item.url;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      row.append(link);
-    }
-    dest.append(row);
+const writingTab = q('.destinations [data-dest=writing]');
+const shelfViews = ['index', 'writing', 'reading'];
+let shelfView = 'index';
+let lastAuthor = 'writing';
+
+function destination(key) {
+  const writing = shelfViews.includes(key);
+  document.body.classList.toggle('shelf-page', writing);
+  document.body.classList.toggle('library-preview', key === 'library');
+  if (writing) {
+    shelfView = key;
+    if (key !== 'index') lastAuthor = key;
+    writingTab.href = '#' + key;
   }
-  q('#notes').hidden = !['all', 'writing'].includes(filter);
-  const empty = q('.shelf-empty');
-  empty.hidden = dest.children.length > 0 || !q('#notes').hidden;
-  empty.textContent = filter === 'read' ? 'No reads shared yet.' : 'No notes shared yet.';
+  filter = !writing || key === 'index' ? 'all' : key === 'reading' ? 'read' : 'writing';
+  for (const link of all('.destinations a')) {
+    if ((link === writingTab) === writing) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  const backdrop = writing ? q('.reading-hero') : q('.stage');
+  if (q('.controls').parentNode !== backdrop) backdrop.append(q('.controls'));
+  q('.shelf-tools').hidden = !writing;
+  document.title = writing ? 'Writing & reading · Sơn' : 'Sơn · @sonldv';
+  document.body.classList.toggle('list-index', filter === 'all');
+  q('.index-toggle span').textContent = filter === 'all' ? 'Separate lists' : 'All titles';
+  for (const button of all('[data-filter]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.filter === filter));
+  }
+  q('#notes').hidden = filter === 'read';
+  q('#my-entries').hidden = !writing || filter === 'writing';
 }
-q('.shelf-link').onclick = (e) => {
+
+for (const link of all('[data-dest]')) {
+  link.onclick = (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+    e.preventDefault();
+    const key = link.dataset.dest === 'writing' ? shelfView : 'cv';
+    stopJump();
+    if (location.hash !== '#' + key) history.pushState(null, '', '#' + key);
+    destination(key);
+    scrollTo(0, 0);
+    if (!link.closest('.destinations')) writingTab.focus({ preventScroll: true });
+    if (key !== 'cv') chime(3);
+  };
+}
+q('.destinations').onkeydown = (e) => {
+  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
   e.preventDefault();
-  q('#library').focus({ preventScroll: true });
-  q('#library').scrollIntoView({ block: 'start' });
+  const next =
+    e.key === 'End' || (e.key !== 'Home' && e.target !== writingTab) ? writingTab : q('[data-dest=about]');
+  next.focus();
+  next.click();
 };
+for (const button of all('[data-filter],.index-toggle')) {
+  button.onclick = () => {
+    const key = button.dataset.filter
+      ? button.dataset.filter === 'read'
+        ? 'reading'
+        : 'writing'
+      : filter === 'all'
+        ? lastAuthor
+        : 'index';
+    history.replaceState(null, '', '#' + key);
+    destination(key);
+    chime(key === 'reading' ? 2 : 3);
+  };
+}
+for (const item of shelf) {
+  const url = new URL(item.url);
+  if (url.protocol !== 'https:') continue;
+  const link = element('a', 'post source');
+  link.href = url.href;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  const title = element('span', 'post-title', item.title);
+  title.insertAdjacentHTML(
+    'beforeend',
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg>',
+  );
+  link.append(
+    title,
+    element('span', 'date', [item.author, item.date, url.hostname].filter(Boolean).join(' · ')),
+  );
+  if (item.text) link.append(element('span', 'teaser', item.text));
+  q('#my-entries').append(link);
+}
+q('.shelf-empty').hidden = Boolean(q('.source'));
+for (const title of all('.post-title')) {
+  if (!title.querySelector('svg')) title.insertAdjacentHTML('beforeend', icon('forward'));
+  const text = title.firstChild;
+  const words = text.textContent.trim().split(' ');
+  const tail = element('span', 'end-word', words.pop());
+  text.textContent = words.join(' ') + ' ';
+  tail.append(title.querySelector('svg'));
+  title.append(tail);
+}
+
+const soundButton = q('#sound');
+soundButton.hidden = !window.AudioContext;
+let soundEngine = null,
+  soundOn = false,
+  lastNote = -1e4;
+function audioUI() {
+  soundButton.setAttribute('aria-pressed', String(soundOn));
+  soundButton.title = soundOn ? 'Mute chapter chimes' : 'Play a short chime at each scene';
+  soundButton.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path d="${soundOn ? 'M16 8c2 2 2 6 0 8m3-11c4 4 4 10 0 14' : 'm16 9 5 6m0-6-5 6'}"/></svg>`;
+}
+function chime(scene) {
+  if (
+    !soundOn ||
+    !soundEngine ||
+    document.hidden ||
+    q('#rest').hasAttribute('data-off') ||
+    performance.now() - lastNote < 1100
+  )
+    return;
+  lastNote = performance.now();
+  const root = [392, 493.88, 587.33, 659.25][scene];
+  for (const [ratio, delay, gain] of [
+    [1, 0, 0.047],
+    [1.5, 0.095, 0.027],
+    [2.01, 0.01, 0.008],
+  ]) {
+    const osc = soundEngine.createOscillator(),
+      level = soundEngine.createGain(),
+      start = soundEngine.currentTime + delay;
+    osc.frequency.value = root * ratio;
+    level.gain.setValueAtTime(0, start);
+    level.gain.linearRampToValueAtTime(gain, start + 0.024);
+    level.gain.exponentialRampToValueAtTime(0.0001, start + 0.94);
+    osc.connect(level).connect(soundEngine.destination);
+    osc.start(start);
+    osc.stop(start + 1);
+  }
+}
+soundButton.onclick = async () => {
+  if (soundOn) {
+    soundOn = false;
+    audioUI();
+    const engine = soundEngine;
+    soundEngine = null;
+    await engine.close();
+    return;
+  }
+  try {
+    soundEngine ??= new AudioContext();
+    await soundEngine.resume();
+    soundOn = true;
+    lastNote = -1e4;
+    chime(0);
+  } catch {
+    soundOn = false;
+    soundButton.hidden = true;
+  }
+  audioUI();
+};
+audioUI();
+
 {
   const timeline = q('.timeline'),
     still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -527,6 +646,7 @@ q('.wordmark').onclick = (e) => {
   e.preventDefault();
   if (window === window.top && location.hash !== '#cv') history.pushState(null, '', '#cv');
   route(null);
+  destination('cv');
   scrollTo(0, 0);
   stopJump();
   selectSection('built', false);
@@ -593,12 +713,50 @@ function minutes(text) {
   return Math.max(1, Math.ceil(text.trim().split(/\s+/).length / 220)) + ' min read';
 }
 const lake = createLake(q('.crossing'), summitMotion);
+function startScenery() {
+  const pause = q('#rest');
+  const visible = new Set();
+  let frame = 0,
+    last = 0,
+    time = 0;
+  function paint(now) {
+    frame = requestAnimationFrame(paint);
+    if (now - last < 32) return;
+    if (last) time += Math.min(now - last, 100) / 1000;
+    last = now;
+    for (const scene of visible) {
+      const period = scene.classList.contains('study') ? 24 : 17;
+      const position = ((time / period + 0.52) % 1) * 680 - 200;
+      scene.style.setProperty('--train', position + 'px');
+      scene.style.setProperty('--glow', 0.6 + Math.sin(time) * 0.26);
+      scene.style.setProperty('--ripple', Math.sin(1.4 * time) * 6 + 'px');
+      scene.style.setProperty('--drift', (-time * 7) % 33);
+    }
+  }
+  function sync() {
+    const moving = summitMotion.matches && !pause.hasAttribute('data-off') && !document.hidden;
+    if (!moving || !visible.size) {
+      cancelAnimationFrame(frame);
+      frame = last = 0;
+    } else if (!frame) frame = requestAnimationFrame(paint);
+  }
+  const observer = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      if (isIntersecting) visible.add(target);
+      else visible.delete(target);
+    }
+    sync();
+  });
+  for (const scene of all('.vignette')) observer.observe(scene);
+  new MutationObserver(sync).observe(pause, { attributes: true, attributeFilter: ['data-off'] });
+  document.addEventListener('visibilitychange', sync);
+  summitMotion.addEventListener('change', sync);
+}
 let activePart = 'built',
   focusedChapter = '',
   journey = null;
 const fades = new Set();
 const sections = ['built', 'experience', 'library'];
-const boundary = () => q('.crossing');
 function floatInk(el, keyframes, opts) {
   if (!el || !summitMotion.matches || !el.animate) return;
   const effect = el.animate(keyframes, opts);
@@ -612,21 +770,13 @@ function clearChapterMotion() {
 function moveLine(key) {
   const spot = q('.waypoint'),
     a = q('[data-go="' + key + '"]');
-  if (!spot || !a) return;
+  if (!spot || !a?.offsetParent) return;
   spot.style.setProperty('--line-width', a.offsetWidth + 'px');
   spot.style.setProperty('--tab-x', a.offsetLeft + 'px');
   spot.style.bottom = a.offsetParent.offsetHeight - a.offsetHeight - a.offsetTop - 1 + 'px';
 }
 
-const gates = all('.threshold');
 const stops = sections.map((k) => q('[data-chapter="' + k + '"]'));
-function ledge() {
-  const nav = q('.folio-head'),
-    art = boundary();
-  if (getComputedStyle(nav).position !== 'sticky') return 0;
-  const edge = nav.offsetHeight;
-  return getComputedStyle(art).position === 'sticky' && art.offsetHeight ? edge + 8 + art.offsetHeight : edge;
-}
 function indicate(key) {
   if (focusedChapter === key) return;
   focusedChapter = key;
@@ -641,27 +791,17 @@ function updateChapter(y, limit) {
     indicate(current >= 4 ? 'library' : 'built');
     return;
   }
-  const floor = ledge(),
-    room = Math.max(1, innerHeight - floor),
-    target = floor + room * 0.36;
+  if (document.body.classList.contains('shelf-page')) return;
+  const target = innerHeight * 0.36;
   let idx = 0;
   for (let i = 1; i < stops.length; i++) {
     const top = stops[i].getBoundingClientRect().top;
     if (top <= target) idx = i;
-    const gate = gates[i - 1],
-      offset = top - gate.offsetHeight / 2;
-    if (offset >= floor - 90 && offset <= innerHeight + 90 && summitMotion.matches) {
-      const phase = Math.max(0, Math.min(1, (innerHeight - offset) / room));
-      gate.style.setProperty('--pen', Math.max(0, 1 - phase * 3.8));
-      gate.style.setProperty('--unfold', Math.max(0, Math.min(1, (phase - 0.12) * 2.4, (1 - phase) * 3)));
-    }
   }
   if (y >= limit - 2 && limit > 2) idx = 2;
   const key = journey?.key || sections[idx];
   if (activePart !== key) {
     selectSection(key, true);
-    if (window === top && sections.includes(location.hash.slice(1)))
-      history.replaceState(null, '', '#' + key);
   } else indicate(key);
 }
 function selectSection(key, animate) {
@@ -670,6 +810,7 @@ function selectSection(key, animate) {
   activePart = key;
   indicate(key);
   if (prev === key && animate) return;
+  if (animate) chime(idx + 1);
   lake.jump(idx, animate);
   clearChapterMotion();
   if (!animate) return;
@@ -695,10 +836,7 @@ function chapterY(key) {
   const start = scrollY + stops[sections.indexOf(key)].getBoundingClientRect().top;
   return Math.max(
     0,
-    Math.min(
-      document.documentElement.scrollHeight - innerHeight,
-      start - ledge() - (innerWidth > 810 ? 25 : 15),
-    ),
+    Math.min(document.documentElement.scrollHeight - innerHeight, start - (innerWidth > 810 ? 25 : 15)),
   );
 }
 function finishJump() {
@@ -732,7 +870,10 @@ function goChapter(key, animated = true) {
       return;
     }
     const ease = 1 - (1 - f) ** 3 * (1 + 2 * f);
-    scrollTo({ top: from + (chapterY(key) - from) * ease, behavior: 'instant' });
+    scrollTo({
+      top: from + (chapterY(key) - from) * ease,
+      behavior: 'instant',
+    });
     journey.id = requestAnimationFrame(tick);
   };
   journey.id = requestAnimationFrame(tick);
@@ -816,10 +957,7 @@ function startSummit() {
   document.fonts.ready.then(queue);
   if ('ResizeObserver' in window) new ResizeObserver(queue).observe(q('#content'));
   function jumpSection(key) {
-    if (key === 'library' && q('#notes').hidden) {
-      filter = 'all';
-      renderShelf();
-    }
+    destination(key);
     if (current !== null) {
       if (window === top) history.pushState(null, '', '#cv');
       route(null);
@@ -827,10 +965,10 @@ function startSummit() {
     goChapter(key);
     queue();
   }
-  for (const a of all('[data-go],.shelf-link'))
+  for (const a of all('[data-go]'))
     a.onclick = (e) => {
       e.preventDefault();
-      jumpSection(a.dataset.go || 'library');
+      jumpSection(a.dataset.go);
     };
   const expand = q('#expand-work'),
     roles = all('.role');
@@ -920,16 +1058,53 @@ function setupPlot() {
       Math.max(0, Math.floor(((e.clientX - b.left) / b.width) * weeks.length)),
     );
   }
-  plot.onpointermove = (e) => {
-    if (e.buttons) mark(hitWeek(e));
-    else if (e.pointerType === 'mouse') frameOfWeek(hitWeek(e));
-  };
-  plot.onpointerleave = () => {
-    if (weekly) mark(at, false);
-  };
+  let scrub = null;
   plot.onpointerdown = (e) => {
-    mark(hitWeek(e));
-    plot.focus({ preventScroll: true });
+    if (!e.isPrimary || e.button !== 0) return;
+    if (e.pointerType === 'mouse') {
+      mark(hitWeek(e));
+      plot.focus({ preventScroll: true });
+      return;
+    }
+    scrub = {
+      x: e.clientX,
+      y: e.clientY,
+      id: e.pointerId,
+      initial: at,
+      picked: weekPicked,
+      drag: false,
+    };
+    plot.setPointerCapture(e.pointerId);
+  };
+  plot.onpointermove = (e) => {
+    if (e.pointerType === 'mouse') {
+      if (e.buttons) mark(hitWeek(e));
+      else frameOfWeek(hitWeek(e));
+      return;
+    }
+    if (scrub?.id !== e.pointerId) return;
+    const dx = Math.abs(e.clientX - scrub.x),
+      dy = Math.abs(e.clientY - scrub.y);
+    if (!scrub.drag && dy > 6 && dy >= dx) {
+      scrub = null;
+      return;
+    }
+    if (dx > 8 && dx > dy) scrub.drag = true;
+    if (scrub.drag) mark(hitWeek(e));
+  };
+  plot.onpointerup = (e) => {
+    if (scrub?.id !== e.pointerId) return;
+    if (scrub.drag || Math.abs(e.clientY - scrub.y) < 8) mark(hitWeek(e));
+    scrub = null;
+  };
+  plot.onpointercancel = plot.onlostpointercapture = (e) => {
+    if (scrub?.id !== e.pointerId) return;
+    weekPicked = scrub.picked;
+    mark(scrub.initial, false);
+    scrub = null;
+  };
+  plot.onpointerleave = (e) => {
+    if (weekly && e.pointerType === 'mouse') mark(at, false);
   };
   restorePlot = () => {
     if (weekly) mark(at, false);
@@ -937,7 +1112,14 @@ function setupPlot() {
     fitMonths();
   };
   plot.onkeydown = (e) => {
-    const step = { ArrowRight: 1, ArrowLeft: -1, ArrowUp: 1, ArrowDown: -1, Home: -53, End: 53 }[e.key];
+    const step = {
+      ArrowRight: 1,
+      ArrowLeft: -1,
+      ArrowUp: 1,
+      ArrowDown: -1,
+      Home: -53,
+      End: 53,
+    }[e.key];
     if (step) {
       e.preventDefault();
       mark(at + step);
@@ -976,7 +1158,7 @@ function setupPlot() {
     if (current === null) restorePlot();
     else trackPrint(null);
   });
-  function switchPlot(ridge) {
+  function switchPlot(ridge, animate = true) {
     if (ridge === weekly) return;
     reset();
     const src = weekly ? plot : grid,
@@ -1001,7 +1183,7 @@ function setupPlot() {
       manipulated = weekPicked;
       choose(chosen);
     }
-    if (!summitMotion.matches || !box.width) return;
+    if (!animate || !summitMotion.matches || !box.width) return;
     const dst = ridge ? plot : grid;
     const fxLayer = document.createElement('canvas'),
       base = heat.getBoundingClientRect();
@@ -1055,6 +1237,7 @@ function setupPlot() {
   }
   buttons.forEach((b) => (b.onclick = () => switchPlot(b.dataset.mode === 'ridge')));
   q('.plot-mode').hidden = false;
+  if (summitMotion.matches) switchPlot(true, false);
   async function refresh() {
     if (document.hidden) return;
     try {
@@ -1104,21 +1287,7 @@ function setupPlot() {
 
 let cancelPlot = () => {},
   restorePlot = () => {};
-function menuSpace() {
-  const h = q('.folio-head').offsetHeight;
-  const crowded = h > Math.min(96, innerHeight * 0.2);
-  document.documentElement.style.setProperty('--menu-height', h + 'px');
-  document.documentElement.classList.toggle('tall-menu', crowded);
-  document.documentElement.style.setProperty('--offset', (crowded ? 12 : h + 20) + 'px');
-  const height = q('.profile').offsetHeight;
-  document.documentElement.classList.toggle('long-bio', innerWidth > 810 && height + 120 > innerHeight);
-}
 function holdSpace() {
-  const observe = new ResizeObserver(menuSpace);
-  observe.observe(q('.folio-head'));
-  observe.observe(q('.profile'));
-  window.addEventListener('resize', menuSpace);
-  menuSpace();
   if (window === window.top && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
   summitMotion.addEventListener('change', () => {
     if (!summitMotion.matches) {
@@ -1149,8 +1318,7 @@ function setReaderLead(i, body) {
 }
 function safeReturn(row) {
   const box = row.getBoundingClientRect();
-  const top = ledge();
-  if (box.top < top || box.bottom > innerHeight) row.scrollIntoView({ block: 'center', behavior: 'instant' });
+  if (box.top < 0 || box.bottom > innerHeight) row.scrollIntoView({ block: 'center', behavior: 'instant' });
 }
 function trackPrint(i) {
   if (summitMotion.matches) lake.track(i === null ? 0 : i / (days.length - 1) - 0.5);
@@ -1164,8 +1332,8 @@ clock();
 setInterval(clock, 30000);
 themeUI();
 renderCalendar();
-renderShelf();
 startSummit();
+startScenery();
 initChapters();
 locationPage(true);
 signIndex();

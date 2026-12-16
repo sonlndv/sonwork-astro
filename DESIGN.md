@@ -2,9 +2,9 @@
 
 ## Horizon homepage
 
-The English CV at / uses Geist, Space Mono, the open ridge, black or white ground and blue accents. The portrait is still. A single halftone mountain lake sits between the introduction and the work. It stays in view as the visitor scrolls through Projects, Experience and Reading. The section links follow native scrolling and can jump directly to a section. Keep the status labels and text rows, not thumbnails or cards.
+The English homepage has two destinations: About & CV and Writing & Reading. Source Sans 3 carries the text, with Geist for the greeting and Space Mono for the wordmark. Keep the still portrait, open ridge, black or white ground, blue accents, and text rows with project status labels. The navigation scrolls away with the page.
 
-The sun, crescent and ridges change with the section. Boat steering preserves momentum and never restarts the independent bird or shark motion. A pause control and reduced motion keep the scene optional. The homepage is the only route with this animation. Projects have local readers; the writing readers use published English note content, leaving the original bilingual article URLs intact.
+The striped round sun and halftone ridges connect the lake, cabin, railway and reading room. The cabin on the shore returns beside Projects. The same train crosses the viaduct beside Experience and passes the reading-room window. Boat steering preserves momentum without restarting the birds or shark. Pause and reduced motion apply across scenes; chapter sounds are opt-in. The homepage is the only route with this animation. Project and writing readers return to the selected entry. Writing uses published English notes, leaving the original bilingual article URLs intact.
 
 ## Bilingual profile and archive
 
