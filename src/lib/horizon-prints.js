@@ -113,7 +113,7 @@ export function createPrints({ width: w, shore, depth, light }, plates) {
   }
   function shorePrint(width, height, depth, unit) {
     const plate = canvas(width, height);
-    const c = plate.getContext('2d'),
+    const c = plate.getContext('2d', { willReadFrequently: true }),
       ink = shoreInk(light);
     for (let i = 0; i < 2; i++) {
       const edge = [[0, height]];
@@ -211,7 +211,7 @@ export function createPrints({ width: w, shore, depth, light }, plates) {
   function mountainPrint() {
     const height = depth * 0.46;
     const stock = canvas(w, shore);
-    const ink = stock.getContext('2d');
+    const ink = stock.getContext('2d', { willReadFrequently: true });
     plates.forEach((layer, i) => {
       const width = Math.max(w * (1.17 + 0.075 * i), height * 3.91);
       const offset = 0.24 + 0.062 * i;
