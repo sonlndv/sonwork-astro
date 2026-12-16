@@ -2,9 +2,9 @@
 
 ## Horizon homepage
 
-The English homepage has two destinations: About & CV and Writing & Reading. Source Sans 3 carries the text, with Geist for the greeting and Space Mono for the wordmark. Keep the still portrait, open ridge, black or white ground, blue accents, and text rows with project status labels. The navigation scrolls away with the page.
+The English homepage opens with Sơn’s portrait, centered greeting and introduction. Use Geist SemiBold for the greeting, section and reader titles, Source Sans 3 for text, a black or white ground and blue accents. The email and social links flank the location and handle, wrapping to two rows on phones. Read, Projects, Experience and the theme switch stay at the top as the page scrolls.
 
-The striped round sun and halftone ridges connect the lake, cabin, railway and reading room. The cabin on the shore returns beside Projects. The same train crosses the viaduct beside Experience and passes the reading-room window. Boat steering preserves momentum without restarting the birds or shark. Pause and reduced motion apply across scenes; chapter sounds are opt-in. The homepage is the only route with this animation. Project and writing readers return to the selected entry. Writing uses published English notes, leaving the original bilingual article URLs intact.
+The striped round sun, halftone ridges, cabin and lighthouse form one continuous shoreline. The lake comes to rest below the navigation and crops as the calendar, projects and experience scroll underneath. Its reflection, stars and light change with scroll; the same scene appears through the Library window. Drag to steer the boat or activate the lake to pause it. No sound or playback icons. Respect reduced motion. The homepage is the only route with this animation. Project and writing readers return to the selected entry. The Library uses published English notes, leaving the original bilingual article URLs intact.
 
 ## Bilingual profile and archive
 

@@ -1,17 +1,662 @@
-export function createLake(frame, summitMotion) {
+import {
+  blend,
+  clamp01,
+  createPrints,
+  curve,
+  cutFace,
+  halftone,
+  inks,
+  shoreInk,
+  speck,
+  trace,
+  wash,
+} from './horizon-prints.js';
+export function lakeTrim(full, compact) {
+  return Math.round(Math.max(0, 0.582 * full - 0.72 * compact));
+}
+export function createLake(frame, summitMotion, lockedDepth) {
+  let light = document.documentElement.dataset.theme === 'light';
+  function lakeHouse(c, x, y, u, lit) {
+    const ink = shoreInk(light);
+    const stroke = (p, n, d = 0.46) => trace(c, p, ink[n], d);
+    const fill = (p, n) => trace(c, p, ink[n], 1, true);
+    const bar = (a, b, d, e, n) => wash(c, a, b, d, e, ink[n]);
+    c.save();
+    c.translate(x, y);
+    c.scale(u, u);
+    c.lineJoin = 'round';
+    const pitch = 4.7 / u;
+    fill(
+      [
+        [-29, 0],
+        [-29, -17],
+        [-13, -36],
+        [13, -36],
+        [29, -18],
+        [29, 0],
+      ],
+      0,
+    );
+    cutFace(
+      c,
+      [
+        [-28, 0],
+        [-28, -17],
+        [-13, -34],
+        [3, -17],
+        [3, 0],
+      ],
+      ink[0],
+      ink[2],
+      pitch,
+    );
+    cutFace(
+      c,
+      [
+        [3, -17],
+        [29, -18],
+        [29, 0],
+        [3, 0],
+      ],
+      ink[1],
+      ink[3],
+      pitch,
+    );
+    for (let i = 0; i < 11; i++) {
+      const a = -27 + i * 2.8;
+      stroke(
+        [
+          [a, -16 - Math.min(i, 10 - i) * 2.92],
+          [a, -1],
+        ],
+        2,
+        0.34,
+      );
+    }
+    for (let j = 0; j < 9; j++) bar(3, -15.5 + j * 1.65, 26, 0.36, j % 3 === 0 ? 3 : 2);
+    cutFace(
+      c,
+      [
+        [-13, -36],
+        [14, -36],
+        [33, -17],
+        [4, -17],
+      ],
+      ink[2],
+      ink[5],
+      pitch,
+    );
+    for (let i = 0; i <= 9; i++) {
+      const a = -12 + i * 2.85;
+      stroke(
+        [
+          [a, -35.3],
+          [a + 17.4, -17.5],
+        ],
+        i % 3 === 0 ? 5 : 1,
+        0.47,
+      );
+    }
+    stroke(
+      [
+        [-31, -15],
+        [-13, -36],
+        [14, -36],
+        [33, -17],
+      ],
+      5,
+      0.96,
+    );
+    stroke(
+      [
+        [-13, -36],
+        [4, -17],
+        [33, -17],
+      ],
+      6,
+      0.75,
+    );
+    stroke(
+      [
+        [-31, -13],
+        [-13, -33.4],
+        [3, -15],
+      ],
+      3,
+      0.56,
+    );
+    bar(11, -42, 4, 11, 1);
+    bar(13.8, -42, 1.2, 10.8, 4);
+    bar(10, -43, 6, 0.9, 5);
+    bar(10, -41.3, 6, 0.67, 3);
+    bar(-8, -13, 7.9, 13, 3);
+    bar(-7.4, -12.3, 6.65, 12.3, 0);
+    bar(-2.5, -5, 0.8, 0.8, 5);
+    for (const [index, [a, b, d, e]] of [
+      [-15.4, -25, 5, 5],
+      [-24, -13, 5.8, 6],
+      [-17, -13, 5.8, 6],
+      [-6.6, -11.6, 4.5, 5.3],
+      [8, -13, 6.1, 6],
+      [19, -13, 6, 6],
+    ].entries()) {
+      const intensity = curve((lit - index * 0.11) / 0.43);
+      bar(a - 0.6, b - 0.6, d + 1.2, e + 1.2, 4);
+      bar(a, b, d, e, 1);
+      if (intensity > 0) {
+        c.save();
+        c.globalAlpha = intensity;
+        c.shadowColor = ink[5];
+        c.shadowBlur = u * 1.25;
+        bar(a, b, d, e, 6);
+        c.restore();
+      }
+      bar(a + d * 0.48, b, 0.54, e, 0);
+      bar(a, b + e * 0.4, d, 0.45, 0);
+      bar(a - 0.8, b + e + 0.38, d + 1.6, 0.45, 4);
+    }
+    stroke(
+      [
+        [-28, -16],
+        [-28, 0],
+        [29, 0],
+        [29, -16],
+      ],
+      4,
+      0.66,
+    );
+    bar(2, -16, 1, 16, 3);
+    bar(-30, 0, 61, 1.1, 1);
+    bar(-30, 0, 61, 0.52, 4);
+    for (let i = 0; i < 3; i++) bar(-9 - i, i * 1.04, 10 + 2 * i, 0.54, 4);
+    c.restore();
+  }
+  function lakeBeacon(c, x, y, u) {
+    const ink = shoreInk(light);
+    c.save();
+    c.translate(x, y);
+    c.scale(u, u);
+    const line = (points, n, d = 0.43) => trace(c, points, ink[n], d);
+    const bar = (x, y, w, h, n) => wash(c, x, y, w, h, ink[n]);
+    const body = [
+      [-8, 0],
+      [-4.4, -34],
+      [4.4, -34],
+      [8, 0],
+    ];
+    cutFace(c, body, ink[1], ink[3], 4.7 / u);
+    cutFace(
+      c,
+      [
+        [-8, 0],
+        [-4.4, -34],
+        [0.2, -34],
+        [-1, 0],
+      ],
+      ink[5],
+      ink[3],
+      4.7 / u,
+    );
+    cutFace(
+      c,
+      [
+        [-1, 0],
+        [0, -34],
+        [2.8, -34],
+        [3.6, 0],
+      ],
+      ink[3],
+      ink[2],
+      4.7 / u,
+    );
+    for (let i = 0; i < 14; i++) {
+      const r = 4.6 + i * 0.245;
+      bar(-r, -32 + i * 2.4, r * 2, 0.35, i % 3 === 0 ? 4 : 2);
+    }
+    line(
+      [
+        [-8, 0],
+        [-4.4, -34],
+        [4.4, -34],
+        [8, 0],
+      ],
+      4,
+      0.7,
+    );
+    for (const h of [-26, -17]) {
+      bar(-2.6, h, 1.9, 3.45, 1);
+      bar(-2.5, h, 0.57, 2.8, 0);
+      bar(-2.8, h + 3.45, 2.1, 0.48, 5);
+    }
+    bar(-2.7, -8, 4.8, 8, 0);
+    bar(-2, -7, 3.6, 7, 2);
+    bar(-9, -1.6, 18, 1.9, 2);
+    bar(-9, -1.6, 18, 0.6, 5);
+    trace(
+      c,
+      [
+        [-7.7, -36],
+        [7.7, -36],
+        [4.4, -32],
+        [-4.4, -32],
+      ],
+      ink[2],
+      1,
+      true,
+    );
+    bar(-8.4, -36.9, 16.8, 1.2, 5);
+    bar(-4.9, -44.6, 9.8, 7.4, 0);
+    c.save();
+    c.shadowBlur = u * 6;
+    c.shadowColor = ink[5];
+    bar(-3.7, -43, 7.4, 4.8, 6);
+    c.restore();
+    for (const a of [-8, -5, -2, 2, 5, 8]) bar(a, -40, 0.57, 3.4, 4);
+    bar(-8, -40, 16, 0.52, 4);
+    bar(-6.3, -45.2, 12.6, 0.9, 5);
+    cutFace(
+      c,
+      [
+        [-6, -45.5],
+        [0, -51],
+        [6, -45.5],
+      ],
+      ink[2],
+      ink[5],
+      4.7 / u,
+    );
+    line(
+      [
+        [-6, -45.5],
+        [0, -51],
+        [6, -45.5],
+      ],
+      5,
+      0.8,
+    );
+    bar(-0.35, -54, 0.7, 4, 4);
+    c.restore();
+  }
+  let toneDirty = true;
+  const night = { sky: 0, stars: 0, cross: 0 };
+  const push = { prev: 0, amount: 0, energy: 0, distance: 0, rings: [], last: -5000 };
+  function moveWater({ y, top, work, locked, near, still }) {
+    const delta = y - push.prev;
+    push.prev = y;
+    const room = Math.max(1, innerHeight - locked);
+    const cross = curve((innerHeight - work) / room);
+    const progress = curve(y / Math.max(120, y + top));
+    const sky = still ? 0 : Math.round(120 * (0.33 * progress + 0.5 * near + 0.17 * cross)) / 120;
+    if (sky !== night.sky) toneDirty = true;
+    Object.assign(night, {
+      sky,
+      stars: still ? 0 : progress * 0.28 + near * 0.49 + cross * 0.23,
+      cross: still ? 0 : cross,
+    });
+    if (still) {
+      push.rings = [];
+      push.energy = push.amount = 0;
+    } else if (delta) {
+      push.amount = Math.min(1, push.amount + Math.abs(delta) * 0.012);
+      push.distance += Math.min(85, Math.abs(delta));
+    }
+  }
+  function advanceWater(dt, time) {
+    push.energy += (push.amount - push.energy) * (1 - Math.exp(-dt / 105));
+    push.amount *= Math.exp(-dt / 194);
+    if (push.distance >= 44 && time - push.last > 490 && push.energy > 0.07) {
+      push.rings.push({
+        time,
+        from: [0.265, 0.735, 0.5][Math.floor(time / 490) % 3],
+        strength: Math.min(1, 0.86 + push.energy),
+      });
+      push.last = time;
+      push.distance = 0;
+    }
+    push.rings = push.rings.filter((r) => time - r.time < 2240);
+  }
+  function tintSky(c, w, shore, depth, x, y, radius) {
+    if (night.sky === 0) return;
+    c.save();
+    c.beginPath();
+    c.rect(0, 0, w, shore);
+    c.moveTo(x + radius, y);
+    c.arc(x, y, radius, 0, Math.PI * 2);
+    c.clip('evenodd');
+    const sky = c.createLinearGradient(0, shore - depth * 0.72, 0, shore);
+    const colors = light
+      ? ['#f9fcff', '#deedff', '#aecbe8', '#f7fbff']
+      : ['#010309', '#081833', '#204371', '#75b1db'];
+    for (const [i, offset] of [0, 0.45, 0.79, 1].entries()) sky.addColorStop(offset, colors[i]);
+    c.globalAlpha = night.sky * 0.95;
+    c.fillStyle = sky;
+    c.fillRect(0, 0, w, shore);
+    c.restore();
+  }
+  function lightTrail(c, w, shore, depth, t, dpr, x, y, r) {
+    if (night.stars === 0) return;
+    c.save();
+    const color = light ? '#315d8b' : '#c2e2ff';
+    const top = shore - depth * 0.72;
+    c.fillStyle = c.strokeStyle = color;
+    for (let i = 0; i < Math.min(140, (w / dpr) * 0.15); i++) {
+      const a = speck(i + 41) * w,
+        b = top + depth * (0.027 + speck(i + 78) * 0.306);
+      if (Math.hypot(x - a, y - b) < r * 1.1) continue;
+      const s = dpr * (0.48 + speck(i + 128) * 0.92);
+      c.globalAlpha = night.stars * (0.53 + 0.26 * Math.sin(i + 1.35 * t));
+      c.fillRect(a, b, s, s);
+    }
+    const paths = [
+      [
+        [0.06, 0.21],
+        [0.22, 0.149],
+        [0.35, 0.143],
+        [0.53, 0.11],
+        [0.88, 0.062],
+        [0.82, 0.159],
+        [0.59, 0.194],
+        [0.53, 0.11],
+      ],
+      [
+        [0.15, 0.11],
+        [0.31, 0.212],
+        [0.51, 0.116],
+        [0.69, 0.147],
+        [0.79, 0.055],
+      ],
+    ];
+    const span = Math.min(x - r - depth * 0.042, depth * 0.77);
+    const offset = (x - r - span) * 0.51;
+    for (const [j, path] of paths.entries()) {
+      const amount = clamp01((night.stars - (j ? 0.45 : 0.115)) * (j ? 1.82 : 1.56));
+      const dots = path.map(([a, b]) => [j ? w - offset - span * a : offset + span * a, top + b * depth]);
+      const k = amount * (dots.length - 1);
+      for (const [i, [a, b]] of dots.entries()) {
+        const glow = curve((k - i + 0.6) / 0.62);
+        if (!glow) continue;
+        if (i < dots.length - 1) {
+          const [e, f] = dots[i + 1],
+            reach = clamp01(k - i);
+          c.globalAlpha = 0.5 * glow;
+          c.lineWidth = 0.68 * dpr;
+          c.beginPath();
+          c.moveTo(a, b);
+          c.lineTo(blend(a, e, reach), blend(b, f, reach));
+          c.stroke();
+        }
+        const size = dpr * (i % 3 === 1 ? 1.7 : 1.12);
+        c.globalAlpha = glow * (0.83 + 0.15 * Math.sin(1.74 * t + 3 * i));
+        c.beginPath();
+        c.arc(a, b, size, 0, Math.PI * 2);
+        c.fill();
+        if (i % 3 === 1) {
+          c.fillRect(a - size * 2.65, b - 0.28 * dpr, size * 5.3, dpr * 0.56);
+          c.fillRect(a - 0.28 * dpr, b - size * 2.65, dpr * 0.56, size * 5.3);
+        }
+      }
+    }
+    const u = Math.min(depth / 225, w / 439),
+      bx = w * 0.735,
+      by = shore - u * 47;
+    c.globalAlpha = night.cross * 0.43;
+    const beam = c.createLinearGradient(bx, by, bx - Math.min(w * 0.214, depth * 0.77), by);
+    beam.addColorStop(0, color);
+    beam.addColorStop(1, light ? '#406e9b00' : '#94caff00');
+    const end = bx - Math.min(w * 0.214, depth * 0.77);
+    const slope = by - (bx - end) * (0.08 + 0.036 * Math.sin(t * 0.7));
+    trace(
+      c,
+      [
+        [bx, by - 1.1 * u],
+        [end, slope - 0.035 * depth],
+        [end, slope + 0.035 * depth],
+        [bx, by + 1.1 * u],
+      ],
+      beam,
+      1,
+      true,
+    );
+    c.restore();
+  }
+  function wakes(c, w, shore, depth, t, dpr, position) {
+    c.save();
+    const color = light ? '#245993' : '#a7d6ff';
+    c.strokeStyle = c.fillStyle = color;
+    c.lineWidth = dpr * 1.05;
+    for (const pulse of push.rings) {
+      const progress = clamp01((t - pulse.time * 0.001) / 2.24);
+      const y = shore + depth * (0.064 + progress * 0.105);
+      const x = pulse.from * w + Math.sin(2 * progress) * depth * 0.024;
+      for (let j = 0; j < 3; j++) {
+        const f = clamp01(progress - j * 0.062);
+        if (!f) continue;
+        const size = (0.018 + 0.38 * (1 - (1 - f) ** 2)) * depth;
+        c.globalAlpha =
+          pulse.strength * Math.sin(Math.PI * Math.sqrt(f)) * (1 - progress) * (0.99 - j * 0.18);
+        c.beginPath();
+        c.ellipse(x, y, size, size * 0.142, 0, 0.09, Math.PI - 0.14);
+        c.stroke();
+        c.beginPath();
+        c.ellipse(x, y, size * 0.87, size * 0.103, 0, Math.PI + 0.47, Math.PI * 1.84);
+        c.stroke();
+      }
+    }
+    const fade = push.energy;
+    const bow = w * (0.31 + 0.38 * position);
+    for (let i = 0; i < 96 && fade > 0.012; i++) {
+      const u = speck(i * 8 + 23);
+      const a = bow + depth * (speck(i + 94) - 0.5) * (0.26 + u * 1.2) + Math.sin(t * 2 + i) * 4 * dpr;
+      const b = shore + depth * (0.06 + u * 0.19);
+      c.globalAlpha = fade * (1 - u) * (0.38 + 0.34 * Math.sin(t * 4 + i * 2));
+      c.fillRect(a, b, depth * (0.006 + 0.037 * speck(i + 129)), 0.87 * dpr);
+    }
+    c.restore();
+  }
+
+  const studyView = (() => {
+    const room = document.querySelector('.reading-plate');
+    const field = document.createElement('canvas');
+    field.className = 'vignette';
+    field.setAttribute('aria-hidden', 'true');
+
+    const pen = field.getContext('2d'),
+      paper = document.createElement('canvas'),
+      ctx = paper.getContext('2d');
+    let w, h, px, pale, blue, dim, ink, seed;
+    const rand = () => speck(++seed),
+      stroke = trace,
+      block = wash;
+    const shape = (points, color) => trace(ctx, points, color, 1, true);
+    function readingRoom() {
+      const k = Math.min(w / 426, h / 250);
+      ctx.save();
+      ctx.translate(w / 2, h * 0.55);
+      ctx.scale(k, k);
+      const rule = (x, y, x2, y2, c = dim, l = 0.9) =>
+        stroke(
+          ctx,
+          [
+            [x, y],
+            [x2, y2],
+          ],
+          c,
+          l,
+        );
+      const rect = (x, y, l, m, c) => block(ctx, x, y, l, m, c);
+      const cloth = halftone(ctx, ink, dim, 2.35);
+      function book(x, base, b, z, a = 0) {
+        const tone = rand(),
+          edge = tone > 0.6 ? blue : dim;
+        ctx.save();
+        ctx.translate(x, base);
+        ctx.rotate(a);
+        rect(0, -z, b, z, edge);
+        rect(0.8, -z + 1, b - 1.6, z - 1.8, tone < 0.36 ? cloth : ink);
+        rect(1, -z + 2, 1.4, z - 2, ink);
+        rect(b - 2, -z + 2, 0.8, z - 2, dim);
+        for (const y of [5, 7, z - 6, z - 4]) rect(1, -y, b - 1, 0.8, edge);
+        if (b > 8) {
+          rect(2, -z + 10, b - 4, 9, edge);
+          rect(3, -z + 11, b - 6, 7, ink);
+          for (let j = 0; j < 4; j++) rect(3, -z + 12 + j * 1.3, (b - 6) * rand(), 0.7, pale);
+          for (let j = 0; j < 6; j++) rect(b * 0.45, -9 - j * 2, 1.2, 0.7, blue);
+        }
+        ctx.restore();
+      }
+      function ledge(x, y, len) {
+        rect(x, y, len, 1.3, blue);
+        rect(x + 2, y + 2, len - 2, 3.5, dim);
+        rect(x + 2, y + 3, len - 4, 2, ink);
+        for (let j = 0; j < 24; j++) rect(x + rand() * (len - 7), y + 3, 5 * rand(), 0.6, blue);
+      }
+      for (let y of [-45, 24, 93]) {
+        let x = -177;
+        for (let j = 0; x < -51; j++) {
+          const wide = 6 + Math.round(rand() * 8),
+            depth = 34 + rand() * 26;
+          if (j === 3 || j === 8) {
+            book(x, y, wide, depth, 0.22);
+            x += wide + 14;
+          } else {
+            book(x, y, wide, depth);
+            x += wide + 1.5;
+          }
+        }
+        ledge(-190, y, 179);
+      }
+      rule(-182, -118, -182, 100, blue, 1.8);
+      rule(-180, -118, -180, 100, dim);
+      rule(-26, -118, -26, 100, blue, 1.8);
+      rule(-22, -118, -22, 100, dim);
+      ledge(-190, -113, 179);
+      rect(3, -108, 165, 150, dim);
+      rect(5, -106, 161, 146, ink);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(10, -101, 151, 134);
+      ctx.clip();
+      ctx.clearRect(10, -101, 151, 134);
+      rect(65, -101, 4, 134, ink);
+      rule(69, -101, 69, 33, blue, 0.65);
+      ctx.restore();
+      ledge(-1, 41, 173);
+      for (let j = 0; j < 4; j++) {
+        const x = 5 + rand() * 12,
+          b = 51 + rand() * 16;
+        rect(x, 85 - j * 8, b, 7, blue);
+        rect(x + 1, 86 - j * 8, b - 3, 5, ink);
+        rule(x + 3, 89 - j * 8, x + b - 7, 89 - j * 8, dim, 0.8);
+      }
+      rect(98, 72, 24, 19, pale);
+      rect(99, 73, 20, 18, ink);
+      ctx.beginPath();
+      ctx.arc(122, 81, 6, -Math.PI / 2, Math.PI / 2);
+      ctx.strokeStyle = blue;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      rule(96, 92, 127, 92, blue, 1.2);
+      rule(104, 75, 104, 87, dim);
+      const stem = 170;
+      rule(stem, 92, stem, 27, blue, 2);
+      rule(stem, 27, 151, 14, pale, 1.8);
+      shape(
+        [
+          [149, 13],
+          [156, 18],
+          [155, 35],
+          [126, 25],
+        ],
+        ink,
+      );
+      stroke(
+        ctx,
+        [
+          [126, 25],
+          [149, 13],
+          [156, 18],
+          [155, 35],
+          [126, 25],
+        ],
+        pale,
+        1.4,
+      );
+      rule(125, 27, 155, 37, blue, 1.7);
+      rule(158, 91, 182, 91, blue, 2);
+      ledge(-21, 93, 221);
+      ctx.restore();
+    }
+    function roomLight(t) {
+      const k = Math.min(w / 426, h / 250);
+      pen.save();
+      pen.translate(w / 2, h * 0.55);
+      pen.scale(k, k);
+      const lightX = 139,
+        lightY = 34;
+      const halo = pen.createRadialGradient(lightX, lightY, 1, lightX, lightY, 52);
+      halo.addColorStop(0, light ? '#164c8c77' : '#c3ddffbb');
+      halo.addColorStop(1, light ? '#164c8c00' : '#8ccaff00');
+      pen.globalAlpha = 0.63 + 0.11 * Math.sin(t * 2.14);
+      pen.fillStyle = halo;
+      pen.beginPath();
+      pen.moveTo(124, 27);
+      pen.lineTo(156, 37);
+      pen.lineTo(176, 93);
+      pen.lineTo(65, 93);
+      pen.fill();
+      const selected = room.dataset.filter === 'read' ? [-174, -145, -111] : [-174, -157];
+      selected.forEach((x, j) => {
+        pen.globalAlpha = 0.65 + 0.19 * Math.cos(t * 1.6 + j);
+        block(pen, x, room.dataset.filter === 'read' ? 12 : -58, 4, 1.2, pale);
+      });
+      for (let j = 0; j < 24; j++) {
+        const u = (j / 24 + t * 0.27) % 1;
+        pen.globalAlpha = (1 - u) ** 1.35 * 0.9;
+        block(pen, 109 + Math.sin(t * 3 - u * 7) * (2 + u * 6), 69 - u * 29, 1 + u * 5, 1.3, blue);
+      }
+      pen.restore();
+    }
+    function rebuild() {
+      if (!field.clientWidth) return;
+      w = field.clientWidth;
+      h = field.clientHeight;
+      px = 2;
+      field.width = w * px;
+      field.height = h * px;
+      pen.scale(px, px);
+      [ink, pale, blue, dim] = inks(light);
+      seed = 932;
+      const k = Math.min(w / 426, h / 250);
+      room.style.setProperty('--pane', k + 'px');
+      paper.width = field.width;
+      paper.height = field.height;
+      ctx.scale(px, px);
+      wash(ctx, 0, 0, w, h, ink);
+      readingRoom();
+      render();
+    }
+    function render(t = 0) {
+      if (!w) return;
+      pen.clearRect(0, 0, w, h);
+      pen.drawImage(paper, 0, 0, w, h);
+      roomLight(t);
+    }
+    new ResizeObserver(rebuild).observe(field);
+    return {
+      render,
+      rebuild,
+      show(active) {
+        if (active) room.append(field);
+        else field.remove();
+        rebuild();
+      },
+    };
+  })();
+
   const c = frame.querySelector('canvas'),
     ctx = c.getContext('2d', { alpha: false });
-  let light = document.documentElement.dataset.theme === 'light';
   const range = document.createElement('canvas'),
     g = range.getContext('2d', { alpha: false });
-  function load(src) {
-    const img = new Image();
-    img.src = src;
-    return img;
-  }
-  const plates = ['/horizon/summits.png', '/horizon/woodland.png'].map(load);
-  const sky = load('/horizon/sky.webp');
-  const pause = document.querySelector('#rest');
   let w = 0,
     h = 0,
     dpr = 1,
@@ -19,23 +664,16 @@ export function createLake(frame, summitMotion) {
     ready = false,
     visible = true,
     raf = 0,
-    at = 0,
-    drift = 0,
     last = 0,
     clockT = 0,
-    aim = 0,
-    change = null,
-    hover = 0,
     dirty = true;
-  const clamp = (x) => Math.min(1, Math.max(0, x));
 
-  let paused = false,
-    position = 0.73,
+  let position = 0.855,
     direction = -1,
     helm = null,
     roll = -1,
     cruise = 0,
-    flockStart = -2.1,
+    flockStart = -2.8,
     flockLeft = false;
   const sail = new Path2D('M-1.4 -27 Q-8 -13 -14 -6.8 L-1.4 -6.8 Z');
   const jib = new Path2D('M.8 -23 Q3 -15 10 -6.8 H.8Z');
@@ -72,19 +710,20 @@ export function createLake(frame, summitMotion) {
         direction *
         speed *
         (0.87 + 0.22 * Math.sin(clockT * 0.0015) + 0.13 * Math.cos(clockT * 0.00082)) *
-        (0.4 + 0.6 * clamp((near - 0.1) / 0.09));
+        (0.4 + 0.6 * clamp01((near - 0.1) / 0.09));
     }
     velocity += (desired - velocity) * (1 - Math.exp(-seconds / 0.207));
     position += velocity * seconds;
     if (Math.abs(velocity) > 0.005) direction = Math.sign(velocity);
     const pulse = 1 - Math.exp(-seconds / 0.18);
-    cruise += (clamp(Math.abs(velocity) / 0.36) - cruise) * pulse;
+    cruise += (clamp01(Math.abs(velocity) / 0.36) - cruise) * pulse;
     roll += (direction - roll) * pulse;
   }
-  function vessel(t, water, blue) {
-    const scale = Math.max(0.83 * dpr, Math.min(1.18 * dpr, shore / 156)),
-      x = w * position,
-      y = shore + water * 0.4 + scale * (0.76 * Math.sin(t * 2.65) + 0.48 * Math.cos(4.2 * t));
+  const sailPrint = new Map();
+  function vessel(t, blue) {
+    const scale = Math.min(1.18 * dpr, stillFrame() / 225, w / 255),
+      x = w * (0.31 + 0.38 * position),
+      y = shore + stillFrame() * 0.152 + scale * (0.76 * Math.sin(t * 2.65) + 0.48 * Math.cos(4.2 * t));
     const white = light ? '#111923' : '#eaf5ff';
     ctx.save();
     ctx.translate(x, y);
@@ -112,9 +751,11 @@ export function createLake(frame, summitMotion) {
     ctx.globalAlpha = 1;
     ctx.rotate((0.034 + speed * 0.011) * Math.sin(t * 2.65) + 0.012 * Math.cos(t * 1.4) + roll * 0.018);
     ctx.scale(roll > 0 ? -1 : 1, 1);
+    if (!sailPrint.has(white)) sailPrint.set(white, halftone(ctx, white, blue, 3.85));
     ctx.fillStyle = white;
     ctx.fill(hull);
     ctx.scale(0.69 + 0.31 * Math.abs(roll), 1);
+    ctx.fillStyle = sailPrint.get(white);
     ctx.fill(sail);
     ctx.fillStyle = light ? '#354563' : '#c4dcf9';
     ctx.fill(jib);
@@ -138,12 +779,12 @@ export function createLake(frame, summitMotion) {
     const progress = elapsed / fly;
     const leader = -0.14 + 1.58 * progress,
       step = Math.min(shore * 0.104, 24 * dpr),
-      scale = Math.min(1.16 * dpr, Math.max(dpr * 0.74, shore / 177));
-    const altitude = shore * (0.59 - 0.052 * Math.sin(progress * 5.3) + 0.028 * Math.sin(progress * 14));
+      scale = Math.min(0.98 * dpr, Math.max(dpr * 0.74, shore / 186));
+    const altitude = shore * (0.4 - 0.052 * Math.sin(progress * 5.3) + 0.02 * Math.sin(progress * 14));
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 3; i++) {
       const row = Math.floor((i + 1) * 0.5);
       const x = leader * w - row * step * 1.21 + step * (0.28 * Math.cos(i * 31 + t * 0.8) - 0.38 * (i % 2));
       const y = Math.max(
@@ -152,7 +793,8 @@ export function createLake(frame, summitMotion) {
       );
       if (x < -20 * scale || x > w + 20 * scale) continue;
       const u = flockLeft ? w - x : x;
-      const size = scale * (1.18 - i * 0.076);
+
+      const size = Math.min(scale, shore / 164) * (0.86 - i * 0.066);
       const flap = Math.sin(t * (6.4 + i * 0.33) + i * 8.2) * (0.52 + 0.48 * Math.cos(t * 1.7 + i * 0.34));
       ctx.save();
       ctx.translate(u, y);
@@ -174,237 +816,11 @@ export function createLake(frame, summitMotion) {
     ctx.restore();
   }
 
-  const outline = new Path2D(
-    'M-34 -1C-25 -1 -21 -4 -18 -5L-20 -8L-14 -6C-11 -7 -10 -8 -8 -8Q-7 -11 -11 -21Q-4 -19 3 -9C19 -10 25 -6 34 -3L39 -1L34 1.6L30 2L34 3.2Q24 8 12 8L4 7Q-7 11 -16 16L-9 6Q-17 4 -21 5L-20 3Q-28 .6 -34 1Z',
-  );
-  const caudal = new Path2D('M-1 -1 Q-6 -5 -16 -17Q-14 -8 -8 -.5Q-9 5 -15 12 Q-7 10 1 1Z');
-  const flank = new Path2D('M-30 0C-16 -.5 -8 2 0 .1Q10 -1 17 .8L26 .4L34 1L29 2L33 3Q24 8 9 7L-8 5Z');
-  const wing = new Path2D('M12 2Q3 10 -16 16L-4 4Z');
-  function dark(shape) {
-    ctx.strokeStyle = '#000';
-    ctx.lineWidth = 2;
-    ctx.stroke(shape);
-    ctx.fillStyle = '#070b10';
-    ctx.fill(shape);
-  }
-  function shark(f) {
-    ctx.save();
-    ctx.lineJoin = 'round';
-    ctx.translate(-32, 0);
-    ctx.rotate(0.36 * Math.sin(12 * f - 1) - 0.31);
-    dark(caudal);
-    ctx.strokeStyle = '#b7d8f5';
-    ctx.lineWidth = 1.12;
-    ctx.stroke(caudal);
-    ctx.restore();
-    dark(outline);
-    ctx.save();
-    ctx.clip(outline);
-    ctx.fillStyle = '#d8eaff';
-    ctx.fill(flank);
-    ctx.beginPath();
-    for (let row = -9; row <= 4; row++) {
-      for (let col = -15; col <= 16; col++) {
-        const x = col * 2.36 + (row % 2 ? 1.18 : 0),
-          y = row * 2.08;
-        const value = clamp(0.52 + 0.39 * Math.sin(x * 0.07 + y * 0.38) - 0.018 * y);
-        const s = 0.2 + 0.83 * value;
-        ctx.moveTo(x + s, y);
-        ctx.arc(x, y, s, 0, Math.PI * 2);
-      }
-    }
-    ctx.fillStyle = '#809cb4';
-    ctx.fill();
-    ctx.fillStyle = '#000';
-    for (let i = 0; i < 4; i++) {
-      const x = 10 + i * 2.42;
-      ctx.beginPath();
-      ctx.moveTo(x, -5);
-      ctx.quadraticCurveTo(x - 1, -1, x + 1, 3);
-      ctx.quadraticCurveTo(x - 3, -1, x, -5);
-      ctx.fill();
-    }
-    ctx.beginPath();
-    ctx.arc(26, -2.5, 1.85, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(25.8, -3.25, 0.79, 0.79);
-    ctx.restore();
-    ctx.strokeStyle = '#e0efff';
-    ctx.lineWidth = 1.13;
-    ctx.stroke(outline);
-    ctx.fillStyle = '#05080a';
-    ctx.fill(wing);
-    ctx.lineWidth = 0.84;
-    ctx.stroke(wing);
-  }
-  let showAt = 1.35,
-    bank = 0.39,
-    way = 1;
-  function spray(age, x, scale, blue, impact) {
-    if (age < 0 || age > 1.8) return;
-    ctx.save();
-    ctx.translate(x, 0);
-    ctx.scale(scale, scale);
-    const shade = light ? '#163c62' : '#e2f1ff';
-    for (let j = 0; j < 3; j++) {
-      const u = (age - j * 0.135) / 1.35;
-      if (u <= 0 || u > 1) continue;
-      ctx.globalAlpha = (1 - u) ** 2 * 0.89;
-      ctx.strokeStyle = j === 1 ? shade : blue;
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 8 + 88 * u, 1 + 12 * u, 0, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-    for (let j = 0; j < 54; j++) {
-      const p = age / (0.52 + 0.23 * Math.cos(j * 31) + 0.065 * Math.sin(j * 11));
-      if (p > 1) continue;
-      const side = j % 2 ? -1 : 1;
-      const radius = 9 + 49 * (0.5 + 0.5 * Math.cos(j * 23.4));
-      const high = (impact ? 34 : 20) * (0.6 + 0.38 * Math.sin(j * 3.17));
-      const px = side * (9 + radius * p) + 6 * p,
-        py = -4 * p * (1 - p) * high;
-      ctx.globalAlpha = (1 - p) ** 0.7;
-      ctx.fillStyle = j % 3 ? shade : blue;
-      ctx.fillRect(px, py, 1.4 + (j % 4) * 0.57, 1.1 + (j % 3) * 0.36);
-    }
-    ctx.restore();
-  }
-  function breach(t, water, blue) {
-    if (!summitMotion.matches) return;
-    const age = t - showAt;
-    if (age < 0) return;
-    if (age > 23) {
-      showAt = t;
-      way = position > 0.5 ? 1 : -1;
-      bank = clamp(skyX() / w);
-      return;
-    }
-    if (age > 5.2) return;
-    const base = shore + water * 0.44,
-      reach = Math.min(shore * 1.84, w * 0.345);
-    const s = Math.max(0.47 * dpr, Math.min(shore * 0.0056, w * 0.00248, 1.32 * dpr)),
-      rise = Math.min(reach * 0.48, s * 89);
-    const f = clamp((age - 1.02) / 1.92),
-      xx = reach * (f - 0.5);
-    ctx.save();
-    ctx.translate(w * bank, base);
-    ctx.scale(way, 1);
-    if (age < 1.19) {
-      const u = clamp(age / 1.13);
-      const x = -reach * 0.5 - (1 - u) * shore * 0.74;
-      const lift = clamp(u * 4) * clamp((1.19 - age) * 10);
-      ctx.save();
-      ctx.translate(x, 0);
-      ctx.scale(s, s);
-      ctx.globalAlpha = lift;
-      ctx.beginPath();
-      ctx.moveTo(-12, 0);
-      ctx.quadraticCurveTo(-6, -8, -10, -21);
-      ctx.quadraticCurveTo(2, -16, 10, 0);
-      ctx.strokeStyle = light ? '#15253c' : '#c2dfff';
-      ctx.lineWidth = 1.55;
-      ctx.stroke();
-      ctx.fillStyle = '#0c1016';
-      ctx.fill();
-      for (let i = 0; i < 10; i++) {
-        ctx.globalAlpha = lift * (1 - i * 0.093);
-        ctx.fillStyle = i % 2 ? blue : light ? '#1c3651' : '#e6f3ff';
-        ctx.fillRect(7 - i * 5, i % 2 ? -0.6 * i : 0.78 * i, 7 + 2 * Math.sin(6 * t + i), 1.35);
-      }
-      ctx.restore();
-    }
-    if (f > 0 && f < 1) {
-      const y = -4 * f * (1 - f) * rise + 46 * s * (2 * f - 1) ** 6;
-      const tilt = Math.atan2((2 * f - 1) * 4 * rise, reach);
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(-w, -h, 2 * w, h);
-      ctx.clip();
-      ctx.translate(xx, y);
-      ctx.rotate(tilt);
-      ctx.scale(s, s);
-      shark(f);
-      ctx.restore();
-      ctx.fillStyle = light ? '#193763' : '#accfec';
-      for (let j = 0; j < 7; j++) {
-        const extent = shore * (0.16 - j * 0.017);
-        ctx.globalAlpha = (1 - j / 7) * Math.sin(Math.PI * f) * 0.42;
-        ctx.fillRect(xx - extent + s * 5 * Math.cos(t * 5 + j * 2), j * 1.7 * dpr, extent * 2, dpr);
-      }
-      ctx.globalAlpha = 1;
-    }
-    spray(age - 1.08, -reach * 0.45, s, blue, false);
-    spray(age - 2.77, reach * 0.435, s, blue, true);
-    ctx.restore();
-  }
-  function setupSteering() {
-    const reflect = () => {
-      pause.toggleAttribute('data-off', paused);
-      pause.setAttribute('aria-label', paused ? 'Play lake animation' : 'Pause lake animation');
-      pause.innerHTML =
-        '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="' +
-        (paused ? 'M4 2 14 8 4 14Z' : 'M3 2h3v12H3zM10 2h3v12h-3z') +
-        '"/></svg>';
-    };
-    reflect();
-    pause.onclick = () => {
-      paused = !paused;
-      reflect();
-      if (paused) {
-        change = null;
-        at = aim;
-        ripples = [];
-        dirty = true;
-        draw();
-      } else {
-        last = performance.now();
-        wake();
-      }
-    };
-    let down = null;
-    function point(e) {
-      const box = c.getBoundingClientRect(),
-        target = clamp((e.clientX - box.left) / box.width);
-      steer(target);
-      if (clockT - lastPoint > 240 && Math.abs(target - position) > 0.02) {
-        ripples.push({ x: target, time: clockT });
-        lastPoint = clockT;
-      }
-      wake();
-    }
-    c.addEventListener('pointerdown', (e) => {
-      if (e.isPrimary && e.button === 0 && !paused && summitMotion.matches) {
-        down = { x: e.clientX, y: e.clientY, drag: false, id: e.pointerId };
-        c.setPointerCapture(e.pointerId);
-      }
-    });
-    c.addEventListener('pointermove', (e) => {
-      if (!down || e.pointerId !== down.id || paused) return;
-      const dx = Math.abs(e.clientX - down.x),
-        dy = Math.abs(e.clientY - down.y);
-      if (!down.drag && dy > 8 && dy > dx) {
-        down = null;
-        return;
-      }
-      if (dx > 9) down.drag = true;
-      if (down.drag) point(e);
-    });
-    c.addEventListener('lostpointercapture', () => {
-      down = null;
-    });
-    c.addEventListener('pointercancel', () => {
-      down = null;
-    });
-    c.addEventListener('pointerup', (e) => {
-      if (down && e.pointerId === down.id && !paused && summitMotion.matches) point(e);
-      down = null;
-    });
-  }
-  const skyX = () => w * (0.5 + drift * 0.1);
-  const skyY = () => shore * 0.458;
-  const radius = () => Math.min(w * 0.21, shore * 0.363);
+  let approach = 0,
+    viewportDepth = 0;
+  const skyX = () => w * 0.5;
+  const skyY = () => shore - stillFrame() * 0.413;
+  const radius = () => Math.min(w * 0.187, stillFrame() * 0.242);
   function rng(i) {
     const raw = Math.sin(i * 54.723 + 19.889) * 9681.173;
     return raw - Math.floor(raw);
@@ -426,128 +842,71 @@ export function createLake(frame, summitMotion) {
     }
     g.restore();
   }
-  function drawPlates() {
-    g.save();
-    if (light) g.filter = 'invert(1)';
-    plates.forEach((layer, i) => {
-      const height = shore * 0.59;
-      const width = Math.round(Math.max(w * (1.17 + 0.075 * i), height * 4.38));
-      const offset = 0.24;
-      const start = -(width - w) * (offset + 0.05 * i + 0.035 * drift);
-      g.globalAlpha = i === 0 ? 0.87 : 1;
-      g.drawImage(layer, Math.round(start), Math.floor(shore - height), width, Math.ceil(height));
-    });
-    g.restore();
-    const x = w * 0.256,
-      y = shore * 0.934;
-    g.save();
-    g.translate(x, y);
-    g.scale(dpr, dpr);
-    g.fillStyle = light ? 'white' : 'black';
-    g.strokeStyle = light ? '#183053' : '#afc9e4';
-    g.lineWidth = 0.7;
-    g.beginPath();
-    g.moveTo(-11, 5);
-    g.lineTo(-11, -3);
-    g.lineTo(-5, -9);
-    g.lineTo(6, -9);
-    g.lineTo(12, -3);
-    g.lineTo(12, 5);
-    g.closePath();
-    g.fill();
-    g.stroke();
-    g.beginPath();
-    g.moveTo(-5, -9);
-    g.lineTo(1, -3);
-    g.lineTo(12, -3);
-    g.stroke();
-    g.fillStyle = light ? '#113e6d' : '#deefff';
-    g.fillRect(-7, -2, 2, 2);
-    g.fillRect(-4, -2, 2, 2);
-    g.fillRect(3, -1, 2, 2);
-    g.fillRect(7, -1, 2, 2);
-    g.fillRect(-5, -6, 1, 2);
-    g.restore();
-    headland();
+  function stillFrame() {
+    return Math.min(c.height, Math.round(lockedDepth() * dpr));
   }
-  function headland() {
-    g.save();
-    const extent = w * 0.28,
-      high = Math.min(shore * 0.123, 58 * dpr);
-    const ink = light ? '#fefefe' : '#02060b',
-      line = light ? '#234875' : '#89bded';
-    const top = (x) =>
-      shore -
-      high *
-        ((x / extent) ** 1.43 + 0.056 * Math.sin((x / dpr) * 0.119) + 0.027 * Math.sin((x / dpr) * 0.417));
-    g.translate(w - extent, 0);
-    g.beginPath();
-    g.moveTo(0, shore);
-    for (let x = 0; x <= extent + dpr; x += dpr) g.lineTo(x, top(x));
-    g.lineWidth = 0.65 * dpr;
-    g.strokeStyle = line;
-    g.globalAlpha = 0.72;
-    g.stroke();
-    g.lineTo(extent, shore);
-    g.closePath();
-    g.fillStyle = ink;
-    g.globalAlpha = 1;
-    g.fill();
-    for (let i = 0; i < (extent / dpr) * 0.92; i++) {
-      const x = rng(i) * extent,
-        base = top(x) + dpr * 2,
-        ht = high * (0.28 + rng(i + 42) * 1.44) * (x / extent) ** 1.6;
-      if (x / extent < 0.48 || ht < 3 * dpr) continue;
-      g.globalAlpha = 1;
-      g.beginPath();
-      g.moveTo(x, base - ht);
-      for (let j = 1; j < 9; j++) {
-        const dy = ht * j * 0.12;
-        g.lineTo(x - dy * (0.12 + 0.066 * rng(j * 52 + i)), base - ht + dy);
-        g.lineTo(x - dy * 0.068, base - ht + dy * 0.92);
-      }
-      g.lineTo(x + ht * 0.116, base);
-      g.closePath();
-      g.fill();
-      g.globalAlpha = 0.39;
-      g.strokeStyle = line;
-      g.lineWidth = 0.46 * dpr;
-      g.stroke();
-    }
-    g.translate(extent * 0.33, top(extent * 0.33));
-    const scale = Math.min(2.2 * dpr, Math.max(dpr * 0.74, shore / 212));
-    g.scale(scale, scale);
-    g.globalAlpha = 1;
-    const tower = new Path2D('M-4 0 L-2 -19 L2 -19 L4 0 Z M-4 -19 H4 V-20.7 H-4 Z M-4 -26 L0 -30 L4 -26Z');
-    g.fillStyle = line;
-    g.fill(tower);
-    g.fillStyle = ink;
-    g.fillRect(0, -18, 1.95, 18);
-    g.fillStyle = light ? '#112536' : '#fcfdff';
-    g.fillRect(-2, -25, 4, 3);
-    g.fillRect(-1.2, -14, 1.2, 2);
-    g.globalAlpha = 0.54;
-    g.fillRect(-10, -24, 20, 0.62);
-    g.fillRect(-0.26, -33, 0.6, 7);
-    g.restore();
+  function shoreUnit() {
+    return Math.min(stillFrame() / 225, w / 439);
+  }
+  function drawPlates() {
+    const size = shoreUnit();
+
+    g.drawImage(prints.terrain, 0, 0);
+    const base = shore - size * 6.2;
+    lakeHouse(g, w * 0.265, base, size, approach);
+    lakeBeacon(g, w * 0.735, base, size);
   }
   function foreground(t, water) {
+    const unit = shoreUnit(),
+      ink = shoreInk(light);
+    const x = w * 0.265,
+      y = shore - unit * 6.2;
     ctx.save();
-    const blue = light ? '#254e88' : '#8cbcee';
+    if (approach > 0.08) {
+      for (let j = 0; j < 32; j++) {
+        const u = (rng(j) + t * 0.096) % 1;
+        ctx.globalAlpha = (1 - u) ** 1.6 * 0.59 * curve((approach - 0.08) / 0.5);
+        wash(
+          ctx,
+          x + unit * (13 + u * 19 + u * Math.sin(t * 1.08 - u * 6) * 8),
+          y - unit * (43 + u * 24),
+          unit * (0.37 + u * 2),
+          dpr,
+          ink[5],
+        );
+      }
+    }
+    for (const [location, level] of [
+      [x - unit * 13, approach],
+      [x + unit * 13, approach],
+      [w * 0.735, 1],
+    ]) {
+      for (let j = 0; j < 32; j++) {
+        const u = rng(57 * j);
+        const spread = (1 + u * 8) * unit;
+        const center = location + Math.sin(t * 1.77 + j * 9.54) * spread;
+        const breadth = unit * (0.64 + 3 * rng(j + 4) + u * 2);
+        ctx.globalAlpha = (1 - u) ** 1.4 * level * (0.42 + 0.37 * Math.sin(t * 1.7 + j));
+        wash(ctx, center - breadth / 2, shore + unit * (1 + u * 34), breadth, dpr * 0.76, ink[5]);
+      }
+    }
+    ctx.globalAlpha = 1;
+    const blue = ink[4];
     ctx.fillStyle = blue;
     for (let i = 0; i < 106; i++) {
       const u = rng(i + 335),
         y = shore + u * water;
       const x = rng(i + 389) * w + Math.sin(t * 1.15 + i) * u * 12 * dpr;
-      ctx.globalAlpha = (0.12 + 0.46 * rng(i + 9)) * (1 - u) ** 0.91 * (0.66 + 0.34 * Math.sin(t * 1.24 + i));
+      ctx.globalAlpha = (0.12 + 0.36 * rng(i + 9)) * (1 - u) ** 0.91 * (0.66 + 0.34 * Math.sin(t * 1.24 + i));
       ctx.fillRect(x, y, (1 + u * 12) * dpr, dpr * 0.86);
     }
     ctx.restore();
   }
+
   function sketch() {
     const X = skyX(),
-      r = radius(),
-      Y = skyY() + (change?.rise || 0) * r * 0.56;
+      r = radius();
+    const Y = skyY();
     const paper = light ? '#fff' : '#000',
       blue = light ? '#173b7b' : '#91c7ff';
     g.fillStyle = paper;
@@ -558,11 +917,12 @@ export function createLake(frame, summitMotion) {
     g.beginPath();
     g.arc(0, 0, r, 0, Math.PI * 2);
     g.clip();
-    g.drawImage(sky, 0, light ? 320 : 0, 320, 320, -r, -r, 2 * r, 2 * r);
+    g.drawImage(prints.sun, -r, -r, 2 * r, 2 * r);
     g.fillStyle = paper;
     for (let i = 0; i < 13; i++) {
-      const cut = Math.max(0.5 * dpr, r * (0.008 + 0.0034 * i + 0.003 * Math.sin(i * 11)));
-      g.fillRect(-r, r * (-0.105 + i * 0.083), 2 * r, cut);
+      const y = r * (-0.105 + i * 0.083),
+        height = Math.max(0.48 * dpr, r * (0.008 + 0.0034 * i + 0.003 * Math.sin(i * 11)));
+      g.fillRect(-r, y, 2 * r, height);
     }
     g.restore();
     g.save();
@@ -588,13 +948,14 @@ export function createLake(frame, summitMotion) {
         g.fillRect(Math.max(-edge, left), y * r, Math.min(edge, right) - Math.max(-edge, left), h);
     }
     g.restore();
+    tintSky(g, w, shore, stillFrame(), skyX(), skyY(), radius());
     drawPlates();
     dirty = false;
   }
   function draw() {
     if (!ready || !w || !shore) return;
     if (dirty) sketch();
-    ctx.drawImage(range, 0, 0);
+    ctx.drawImage(range, 0, 0, w, shore, 0, 0, w, shore);
     const paper = light ? '#fff' : '#000',
       blue = light ? '#245295' : '#83bfff';
     ctx.fillStyle = paper;
@@ -615,36 +976,54 @@ export function createLake(frame, summitMotion) {
         const a = Math.sin(k * 44.176 + t * 0.77),
           b = Math.cos(k * 12.644 + t * 1.63);
         ctx.fillStyle = blue;
-        ctx.globalAlpha = (0.6 + 0.29 * b) * (1 - f) ** 1.3;
-        const extent = shore * (0.1 + 0.4 * f);
+        ctx.globalAlpha = (0.43 + 0.23 * b) * (1 - f) ** 1.45;
+        const extent = stillFrame() * (0.042 + 0.27 * f);
         ctx.fillRect(x + extent * a * 0.78, shore + j, extent * (0.46 + 0.39 * b), dpr);
         ctx.fillRect(x - extent * 0.57 + extent * b * 0.48, shore + j, extent * (0.26 + 0.21 * a), dpr);
       }
     }
     ctx.globalAlpha = 1;
     for (const ripple of ripples) {
-      const f = clamp((clockT - ripple.time) / 910);
+      const f = clamp01((clockT - ripple.time) / 910);
       const size = shore * (0.035 + 0.25 * f);
       ctx.globalAlpha = (1 - f) ** 1.8 * 0.83;
       ctx.strokeStyle = blue;
       ctx.lineWidth = dpr;
       ctx.beginPath();
-      ctx.ellipse(ripple.x * w, shore + water * 0.4, size, size * 0.155, 0, 0, Math.PI * 2);
+      ctx.ellipse(ripple.x * w, shore + stillFrame() * 0.152, size, size * 0.155, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
     if (ripples.length && clockT - ripples[0].time > 910) ripples.shift();
     ctx.globalAlpha = 1;
+    lightTrail(ctx, w, shore, stillFrame(), t, dpr, skyX(), skyY(), radius());
+    wakes(ctx, w, shore, stillFrame(), t, dpr, position);
     birds(t);
-    breach(t, water, blue);
-    vessel(t, water, blue);
+    vessel(t, blue);
     foreground(t, water);
+    if (document.body.classList.contains('shelf-page')) studyView.render(t);
   }
   function tick(now) {
     raf = 0;
-    if (!ready || !visible || !w || document.body.classList.contains('reading') || document.hidden) return;
+    if (
+      !ready ||
+      (!visible && summitMotion.matches) ||
+      !w ||
+      document.body.classList.contains('reading') ||
+      document.hidden ||
+      frame.hasAttribute('data-sleep')
+    )
+      return;
     const moving = summitMotion.matches && !paused;
+    if (!summitMotion.matches) {
+      ripples = [];
+      push.rings = [];
+      push.energy = 0;
+      night.stars = night.sky = night.cross = 0;
+      approach = 1;
+      dirty = true;
+    }
     const dt = Math.max(0, Math.min(now - last, 65));
-    if (moving && now - last < 39 && !change && !ripples.length && Math.abs(hover - drift) < 0.001) {
+    if (moving && now - last < 15 && !dirty) {
       wake();
       return;
     }
@@ -653,18 +1032,10 @@ export function createLake(frame, summitMotion) {
       clockT += dt;
       sailOn(dt);
     }
-    if (change) {
-      const f = moving ? clamp((now - change.time) / change.duration) : 1;
-      const smooth = change.opening ? 1 - (1 - f) ** 3 : (1 - Math.cos(Math.PI * Math.pow(f, 0.8))) / 2;
-      at = change.from + (aim - change.from) * smooth;
-      change.rise = change.opening ? 1 - smooth : 0;
-      if (f >= 1) change = null;
+    if (moving) advanceWater(dt, clockT);
+    if (toneDirty) {
       dirty = true;
-    }
-    if (moving && hover !== drift) {
-      drift += (hover - drift) * (1 - Math.exp(-dt / 110));
-      if (Math.abs(hover - drift) < 0.001) drift = hover;
-      dirty = true;
+      toneDirty = false;
     }
     draw();
     if (moving) wake();
@@ -672,85 +1043,140 @@ export function createLake(frame, summitMotion) {
   function wake() {
     if (!raf) raf = requestAnimationFrame(tick);
   }
-  function size() {
-    if (!c.clientWidth) return;
-    if (w === Math.round(c.clientWidth * dpr) && h === Math.round(c.clientHeight * dpr)) {
-      wake();
+  function setDepth() {
+    if (!c.height) return;
+    h = Math.min(c.height, Math.round((viewportDepth || c.clientHeight) * dpr));
+    shore = Math.round(stillFrame() * 0.72) + dpr * lakeTrim(c.height / dpr, stillFrame() / dpr);
+  }
+  const control = frame.querySelector('#rest');
+  let prints, worker, layers, requested;
+  function applyPrints({ id, terrain, sun }) {
+    if (id !== requested) {
+      terrain.close?.();
+      sun.close?.();
       return;
     }
-    dpr = devicePixelRatio > 1.3 ? 2 : 1;
-    w = c.width = range.width = Math.round(c.clientWidth * dpr);
-    h = c.height = Math.round(c.clientHeight * dpr);
-    shore = range.height = Math.round(h * 0.63);
+    prints?.terrain.close?.();
+    prints?.sun.close?.();
+    prints = { terrain, sun };
+    ready = true;
     dirty = true;
+    syncControl();
     draw();
     wake();
   }
-  function jump(n, animated, opening = false) {
-    aim = n;
-    if (animated && summitMotion.matches && !paused) {
-      if (!opening) steer([0.7, 0.556, 0.33][n]);
-      change = {
-        from: at,
-        time: performance.now(),
-        duration: opening ? 1340 : 1430,
-        opening,
-        rise: opening ? 1 : 0,
-      };
-    } else {
-      change = null;
-      at = n;
-      helm = null;
-      if (paused || !summitMotion.matches) position = [0.7, 0.556, 0.33][n];
+  async function renderLocally(job) {
+    layers ??= Promise.all(
+      ['/horizon/summits.png', '/horizon/woodland.png'].map(async (src) => {
+        const image = new Image();
+        image.src = src;
+        await image.decode();
+        return image;
+      }),
+    );
+    const plates = await layers;
+    if (job.id === requested) applyPrints({ ...job, ...createPrints(job, plates) });
+  }
+  function size() {
+    if (!c.clientWidth || !c.clientHeight) return;
+    dpr = Math.min(2, 4096 / c.clientWidth);
+    const width = Math.round(c.clientWidth * dpr),
+      height = Math.round(c.clientHeight * dpr);
+    const id = [width, height, lockedDepth(), light].join();
+    if (id === requested) return;
+    requested = id;
+    ready = false;
+    if (width !== w || height !== c.height) {
+      w = c.width = range.width = width;
+      c.height = range.height = height;
     }
-    dirty = true;
-    draw();
-    wake();
+    setDepth();
+    const job = { id, width, shore, depth: stillFrame(), light };
+    if (worker) worker.postMessage(job);
+    else renderLocally(job);
+  }
+  function fallback() {
+    worker?.terminate();
+    worker = null;
+    requested = null;
+    size();
+  }
+  function syncControl() {
+    control.hidden = !summitMotion.matches || !prints;
+    control.setAttribute('aria-label', paused ? 'Play lake animation' : 'Pause lake animation');
+    control.title = paused ? 'Play lake animation' : 'Pause lake animation · Drag to steer';
   }
   function init() {
-    new ResizeObserver(size).observe(frame);
+    if (typeof Worker === 'function' && typeof OffscreenCanvas === 'function') {
+      try {
+        worker = new Worker(new URL('./horizon-prints.worker.js', import.meta.url), { type: 'module' });
+        worker.onmessage = ({ data }) => (data.error ? fallback() : applyPrints(data));
+        worker.onerror = fallback;
+      } catch {
+        fallback();
+      }
+    }
+    new ResizeObserver(size).observe(c);
     new IntersectionObserver(([e]) => {
       visible = e.isIntersecting;
       if (visible) wake();
     }).observe(frame);
     new MutationObserver(() => {
       light = document.documentElement.dataset.theme === 'light';
+      studyView.rebuild();
+      size();
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+    let dragging = false,
+      startX;
+    control.addEventListener('pointerdown', (e) => {
+      if (!e.isPrimary || e.button !== 0) return;
+      dragging = false;
+      startX = e.clientX;
+      control.setPointerCapture(e.pointerId);
+    });
+    control.addEventListener('pointermove', (e) => {
+      if (paused || !control.hasPointerCapture(e.pointerId) || Math.abs(e.clientX - startX) < 9) return;
+      dragging = true;
+      const box = c.getBoundingClientRect(),
+        x = clamp01((e.clientX - box.left) / box.width);
+      steer(clamp01((x - 0.31) / 0.38));
+      if (clockT - lastPoint > 240) {
+        ripples.push({ x, time: clockT });
+        lastPoint = clockT;
+      }
+    });
+    control.onclick = (e) => {
+      if (e.detail && dragging) return;
+      paused = !paused;
+      syncControl();
+      if (!paused) wake();
+    };
+    summitMotion.addEventListener('change', () => {
+      ripples = [];
+      syncControl();
       dirty = true;
       wake();
-    }).observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['data-theme'],
     });
-    summitMotion.addEventListener('change', ({ matches }) => {
-      pause.hidden = !ready || !matches;
-      if (!matches) {
-        cancelAnimationFrame(raf);
-        raf = 0;
-        change = null;
-        ripples = [];
-        return;
-      }
-      last = performance.now();
-      wake();
-    });
+    syncControl();
     document.addEventListener('visibilitychange', wake);
-    setupSteering();
-    Promise.all([...plates, sky].map((p) => p.decode()))
-      .then(() => {
-        ready = true;
-        pause.hidden = !summitMotion.matches;
-        size();
-        jump(aim, !location.hash, true);
-      })
-      .catch(() => {
-        frame.hidden = true;
-      });
   }
+  let paused = false;
   return {
     init,
-    jump,
-    track: (n) => {
-      if (!paused) hover = n;
+    showLibrary(active, stage) {
+      studyView.show(active);
+      if (active) document.querySelector('.reading-plate').prepend(stage);
+      else document.querySelector('.activity').before(stage);
+      size();
+    },
+    compose(close, depth, scroll) {
+      if (scroll && !paused) moveWater(scroll);
+      if (approach === close && depth === viewportDepth && !toneDirty) return;
+      approach = close;
+      viewportDepth = depth;
+      setDepth();
+      dirty = true;
       wake();
     },
   };

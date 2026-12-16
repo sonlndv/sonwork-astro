@@ -12,7 +12,7 @@ People who come across Son's work: developers, people in the Omarchy and coding-
 
 ## Product Purpose
 
-Son. (sonwork.org) opens on About & CV: Sơn’s introduction, contribution calendar, text-only projects and six roles. Writing & Reading groups Sơn’s essays and links to other authors, with separate lists for browsing summaries. The bilingual About page and its five tools remain at /profile. Newsletter signup is disabled. Closed newsletter information remains at `/subscribe`, not on the homepage.
+Son. (sonwork.org) opens on Sơn’s introduction, contribution calendar, text-only projects and six roles. Read opens the Library, with separate lists for Sơn’s essays and links to other authors. The bilingual About page and its five tools remain at /profile. Newsletter signup is disabled. Closed newsletter information remains at `/subscribe`, not on the homepage.
 
 ## Positioning
 
