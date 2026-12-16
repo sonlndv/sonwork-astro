@@ -1,5 +1,6 @@
 import { createWaterline } from './horizon-waterline.js';
-import { loadLayer, terrainLayers } from './horizon-layers.js';
+import { loadTerrain } from './horizon-layers.js';
+import printWorkerUrl from './horizon-prints.worker.js?worker&url';
 import {
   blend,
   clamp01,
@@ -1313,8 +1314,9 @@ export function createLake(frame, summitMotion, lockedDepth) {
   const control = document.getElementById('helm'),
     rest = document.getElementById('rest');
   let prints, worker, layers, loading, requested, reveal;
+  let printId = 0;
   function applyPrints({ id, terrain, sun }) {
-    if (id !== requested) {
+    if (id !== printId) {
       terrain.close?.();
       sun.close?.();
       return;
@@ -1335,14 +1337,17 @@ export function createLake(frame, summitMotion, lockedDepth) {
   async function loadLayers() {
     if (typeof Worker === 'function' && typeof OffscreenCanvas === 'function') {
       try {
-        worker = new Worker(new URL('./horizon-prints.worker.js', import.meta.url), { type: 'module' });
+        worker = window.lakeWorker ?? new Worker(printWorkerUrl, { type: 'module' });
+        delete window.lakeWorker;
         worker.onmessage = ({ data }) => (data.error ? fallback() : applyPrints(data));
         worker.onerror = fallback;
       } catch {
         worker = null;
       }
     }
-    const images = await Promise.all(terrainLayers.map(loadLayer));
+    await loadTerrain(prepareLayers);
+  }
+  async function prepareLayers(images) {
     if (worker) {
       try {
         const bitmaps = await Promise.all(images.map((image) => createImageBitmap(image)));
@@ -1362,7 +1367,9 @@ export function createLake(frame, summitMotion, lockedDepth) {
   function size() {
     if (!c.clientWidth || !c.clientHeight) return;
     if (!layers) {
-      loading ??= loadLayers().catch(() => worker?.terminate());
+      loading ??= loadLayers().catch(() => {
+        if (!layers) worker?.terminate();
+      });
       return;
     }
     dpr = Math.min(2, 4096 / c.clientWidth);
@@ -1379,17 +1386,17 @@ export function createLake(frame, summitMotion, lockedDepth) {
     banks.resize(bankWidth, frame.clientHeight, outputDensity);
     sceneDepth = Math.min(h, Math.round(lockedDepth() * dpr));
     shore = Math.round(sceneDepth * 0.72) + dpr * lakeTrim(h / dpr, sceneDepth / dpr);
-    const id = [width, canvasHeight, outputWidth, outputHeight, h, bankWidth, sceneDepth, light].join();
-    if (id === requested) return;
-    requested = id;
-    ready = false;
+    const geometry = [width, canvasHeight, outputWidth, outputHeight, h, bankWidth, sceneDepth, light].join();
+    if (geometry === requested?.geometry && layers === requested.layers) return;
+    if (geometry !== requested?.geometry) ready = false;
+    requested = { geometry, layers };
     if (width !== w) w = range.width = width;
     if (outputWidth !== c.width) c.width = outputWidth;
     if (outputHeight !== c.height) c.height = outputHeight;
     ctx.setTransform(outputWidth / w, 0, 0, outputHeight / canvasHeight, 0, 0);
     const sampleHeight = Math.ceil(shore) + 2;
     if (range.height !== sampleHeight) range.height = sampleHeight;
-    const job = { id, width, shore, depth: sceneDepth, light };
+    const job = { id: ++printId, width, shore, depth: sceneDepth, light };
     if (worker) worker.postMessage(job);
     else applyPrints({ ...job, ...createPrints(job, layers) });
   }

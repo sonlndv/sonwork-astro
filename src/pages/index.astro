@@ -3,7 +3,8 @@ import { render } from 'astro:content';
 import { formatDate } from '../lib/content';
 import { getLogicalNotes, getSeries } from '../lib/series';
 import { calendarLayout } from '../lib/contribution-calendar.mjs';
-import { terrainLayers } from '../lib/horizon-layers.js';
+import { terrainPreview } from '../lib/horizon-layers.js';
+import printWorkerUrl from '../lib/horizon-prints.worker.js?worker&url';
 import calendar from '../data/horizon-calendar.json';
 import '../styles/horizon.css';
 
@@ -48,12 +49,24 @@ const description =
     <link rel="preload" href="/fonts/source-sans-3-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/geist-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/geist-vietnamese-600-normal.woff2" as="font" type="font/woff2" crossorigin />
-    <script is:inline define:vars={{ layers: terrainLayers.map(({ src }) => src) }}>
+    <script src="../lib/horizon.js"></script>
+    <script is:inline define:vars={{ layers: terrainPreview, printWorkerUrl }}>
       if (!location.hash) {
+        if (typeof Worker === 'function' && typeof OffscreenCanvas === 'function') {
+          try {
+            const worker = new Worker(printWorkerUrl, { type: 'module' });
+            window.lakeWorker = worker;
+            worker.onerror = () => {
+              window.lakeWorker = null;
+              worker.terminate();
+            };
+          } catch {}
+        }
         for (const href of layers) {
           const link = document.createElement('link');
           link.rel = 'preload';
           link.as = 'image';
+          link.fetchPriority = 'high';
           link.href = href;
           document.head.append(link);
         }
@@ -751,6 +764,5 @@ const description =
         ))}
       </div>
     </main>
-    <script src="../lib/horizon.js"></script>
   </body>
 </html>

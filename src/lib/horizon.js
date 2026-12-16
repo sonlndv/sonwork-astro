@@ -1,6 +1,5 @@
 import { createLake, lakeTrim } from './horizon-lake.js';
 import { curve } from './horizon-prints.js';
-import { validateCalendar } from './contribution-calendar.mjs';
 import fallback from '../data/horizon-calendar.json';
 import shelf from '../data/reading-shelf.json';
 let calendar = fallback;
@@ -1303,6 +1302,7 @@ function setupPlot() {
       if (text.length > 131072) return;
       const { calendar: next, meta } = JSON.parse(text);
       if (meta?.source !== 'github-graphql' || !['fresh', 'cache', 'stale'].includes(meta.mode)) return;
+      const { validateCalendar } = await import('./contribution-calendar.mjs');
       validateCalendar(next);
       if (
         next.days.length !== 365 ||

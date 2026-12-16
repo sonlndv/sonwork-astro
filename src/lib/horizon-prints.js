@@ -209,10 +209,10 @@ export function createPrints({ width: w, shore, depth, light }, plates) {
     return img;
   }
   function mountainPrint() {
+    const height = depth * 0.46;
     const stock = canvas(w, shore);
     const ink = stock.getContext('2d');
     plates.forEach((layer, i) => {
-      const height = depth * 0.46;
       const width = Math.max(w * (1.17 + 0.075 * i), height * 3.91);
       const offset = 0.24 + 0.062 * i;
       ink.globalAlpha = (i === 0 ? 0.87 : 1) * 0.88;
@@ -225,7 +225,8 @@ export function createPrints({ width: w, shore, depth, light }, plates) {
       const drop = depth * 0.158 * (1 - curve(distance));
       c.drawImage(stock, x, 0, 1, shore, x, drop, 1, shore);
     }
-    const image = c.getImageData(0, 0, w, shore);
+    const top = Math.floor(shore - height);
+    const image = c.getImageData(0, top, w, ridgePrint.height - top);
     const pixels = image.data;
     for (let k = 0; k < pixels.length; k += 4) {
       const level = pixels[k] / 255;
@@ -234,7 +235,7 @@ export function createPrints({ width: w, shore, depth, light }, plates) {
       pixels[k + 1] = light ? 255 - 173 * tint : 237 * tint;
       pixels[k + 2] = light ? 255 - 139 * tint : 252 * tint;
     }
-    c.putImageData(image, 0, 0);
+    c.putImageData(image, 0, top);
     return ridgePrint;
   }
 
