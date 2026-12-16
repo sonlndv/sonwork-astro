@@ -709,7 +709,7 @@ body[data-home] #cv .days i {aspect-ratio:auto}
 body[data-home] .role summary{list-style:none}
 body[data-home].list-index #cv #library .post .teaser{display:none}
 body[data-home] .activity .heat{
- display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;width:min(710px,100% - 2 * var(--pad));position:relative;
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;width:var(--lane);position:relative;
  padding:0;margin:clamp(22px,3.45svh,49px) auto 0;border:0;z-index:2;pointer-events:none;
 }
 body[data-home] .activity .heat>*{pointer-events:auto}
@@ -769,7 +769,7 @@ body[data-home] #cv .role .where-work{font-size:clamp(16px,1.25vw,18px)}
  body[data-home] #cv .role .role-copy{margin:12px 25px 0 176px}
 }
 @media(max-width:899px){
- body[data-home] .activity .heat{margin-top:clamp(21px,3.1svh,36px);width:min(590px,100vw - var(--pad)*2)}
+ body[data-home] .activity .heat{margin-top:clamp(21px,3.1svh,36px)}
  body[data-home] .activity .plot-mode{gap:16px}
  body[data-home] .activity .heat :is(.weekly,.days){height:clamp(64px,11vw,82px);margin-top:13px}
  body[data-home] .activity .heat .heat-head h2#total{font-size:clamp(15px,4.05vw,19px)}
