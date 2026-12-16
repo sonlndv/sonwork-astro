@@ -622,8 +622,10 @@ body[data-home] .profile{isolation:isolate}
 #rest{display:grid;place-items:center;position:absolute;bottom:0;right:2px;width:42px;height:42px;color:var(--text);opacity:.57}
 #rest svg{width:13px;height:13px;fill:currentColor;stroke:none;filter:drop-shadow(0 0 3px var(--bg))}
 #rest:hover,#rest:focus-visible,#rest[data-off]{color:var(--accent);opacity:1}
-@media(hover:hover){.crossing:not(:hover) #rest:not(:focus-visible):not([data-off]){opacity:0}}
-@media(prefers-reduced-motion:reduce){.crossing canvas{cursor:default}}
+@media(prefers-reduced-motion:reduce){
+ .crossing canvas{cursor:default}
+ body[data-home] .controls #rest{display:none}
+}
 @media(prefers-reduced-motion:no-preference){#rest{transition:opacity .2s}}
 
 #rest, .heat button, .contact button, .back, #expand-work {min-width:44px; min-height:44px}

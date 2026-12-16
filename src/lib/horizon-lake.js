@@ -721,12 +721,17 @@ export function createLake(frame, summitMotion) {
       attributes: true,
       attributeFilter: ['data-theme'],
     });
-    summitMotion.addEventListener('change', () => {
-      hover = drift = 0;
-      ripples = [];
-      showAt = clockT * 0.001 + 1.28;
-      jump(aim, false);
-      pause.hidden = !ready || !summitMotion.matches;
+    summitMotion.addEventListener('change', ({ matches }) => {
+      pause.hidden = !ready || !matches;
+      if (!matches) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+        change = null;
+        ripples = [];
+        return;
+      }
+      last = performance.now();
+      wake();
     });
     document.addEventListener('visibilitychange', wake);
     setupSteering();

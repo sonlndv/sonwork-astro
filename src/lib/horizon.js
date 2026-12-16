@@ -39,8 +39,11 @@ function clock() {
     hourCycle: 'h23',
   }).format(new Date());
 }
+const study = new Image();
+study.fetchPriority = 'low';
 function themeUI() {
   document.documentElement.dataset.theme = light ? 'light' : 'dark';
+  if (!navigator.connection?.saveData) study.src = `/horizon/study-${document.documentElement.dataset.theme}.webp`;
   q('#theme').innerHTML = icon(light ? 'moon' : 'sun');
   describe(q('#theme'), light ? 'Switch to dark mode' : 'Switch to light mode');
 }
