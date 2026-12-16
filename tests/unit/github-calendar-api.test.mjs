@@ -29,6 +29,33 @@ test('cache/coalescing/TTL use actual provider wrapper and fixed read-only query
   assert.ok(!JSON.stringify(one).includes(token));
 });
 
+test('a provider response crossing UTC midnight stays fresh and caches the requested window', async () => {
+  const started = '2026-11-15T23:59:59.000Z';
+  let now = Date.parse(started);
+  const queries = [];
+  const service = createCalendarService({
+    token,
+    now: () => now,
+    fetchImpl: async (_, options) => {
+      queries.push(JSON.parse(options.body).variables);
+      now = Date.parse('2026-11-16T00:00:01Z');
+      return Response.json(fixture());
+    },
+  });
+
+  const fresh = await service.read();
+  assert.equal(fresh.meta.mode, 'fresh');
+  assert.equal(fresh.meta.fetchedAt, started);
+  assert.equal(fresh.calendar.retrievedAt, started);
+  assert.equal(fresh.calendar.through, '2026-11-15');
+  assert.deepEqual(fresh.calendar.days, snapshot.days);
+
+  const cached = await service.read();
+  assert.equal(cached.meta.mode, 'cache');
+  assert.deepEqual(cached.calendar, fresh.calendar);
+  assert.deepEqual(queries, [{ from: '2025-11-16T00:00:00Z', to: '2026-11-15T23:59:59Z' }]);
+});
+
 test('provider errors retain validated last-good and cooldown; missing credential never fetches', async () => {
   let now = clock; let fail = false; let calls = 0;
   const service = createCalendarService({ token, now: () => now, fetchImpl: async () => { calls++; return fail ? new Response('never expose upstream body', { status: 401 }) : Response.json(fixture()); } });

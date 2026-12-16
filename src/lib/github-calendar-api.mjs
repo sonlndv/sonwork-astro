@@ -64,7 +64,8 @@ export function createCalendarService({ token, fetchImpl = globalThis.fetch, now
     const controller = new AbortController(); let timer;
     try {
       const operation = (async () => {
-        const range = windowAt(now());
+        const requestedAt = now();
+        const range = windowAt(requestedAt);
         const response = await fetchImpl('https://api.github.com/graphql', {
           // Workers supports manual/follow, not error. Reject every non-2xx below;
           // manual mode never forwards the credential to a redirect destination.
@@ -78,7 +79,7 @@ export function createCalendarService({ token, fetchImpl = globalThis.fetch, now
           retryAt = Math.max(now() + 60_000, Number.isFinite(seconds) && seconds > 0 ? now() + Math.min(seconds, 86_400) * 1000 : 0, Number.isFinite(reset) && reset > now() ? Math.min(reset, now() + DAY) : 0);
           throw new Error('Provider unavailable');
         }
-        return projectGithubCalendar(await boundedJson(response), now());
+        return projectGithubCalendar(await boundedJson(response), requestedAt);
       })();
       const timeout = new Promise((_, reject) => { timer = setTimeout(() => { controller.abort(); reject(new Error('Provider timeout')); }, timeoutMs); });
       lastGood = await Promise.race([operation, timeout]); fetchedAt = now(); retryAt = 0;

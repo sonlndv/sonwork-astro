@@ -17,8 +17,11 @@ export async function verifyLiveCalendar(base, expectedSHA, fetchImpl = globalTh
   assert.equal(payload.meta?.source, 'github-graphql', 'Official calendar provider is not connected');
   assert.equal(payload.meta.stale, false, 'Live calendar must not be stale');
   assert.ok(['fresh', 'cache'].includes(payload.meta.mode), 'Live calendar must come from a successful provider fetch');
-  const age = now - Date.parse(payload.meta.fetchedAt);
+  const fetchedAt = Date.parse(payload.meta.fetchedAt);
+  const age = now - fetchedAt;
   assert.ok(Number.isFinite(age) && age >= -120000 && age <= 17 * 60 * 1000, 'Live provider fetched time is missing, future or expired');
+  assert.equal(Date.parse(payload.calendar.retrievedAt), fetchedAt, 'Calendar retrieval time differs from provider metadata');
+  assert.equal(payload.calendar.through, new Date(fetchedAt).toISOString().slice(0, 10), 'Calendar must end on the provider fetch UTC date');
   return { sourceSHA: expectedSHA, source: payload.meta.source, mode: payload.meta.mode, stale: false, fetchedAt: payload.meta.fetchedAt, days: payload.calendar.days.length, total: payload.calendar.total };
 }
 
