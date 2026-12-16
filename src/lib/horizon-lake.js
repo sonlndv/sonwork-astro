@@ -1,4 +1,5 @@
 import { createWaterline } from './horizon-waterline.js';
+import { loadLayer, terrainLayers } from './horizon-layers.js';
 import {
   blend,
   clamp01,
@@ -666,6 +667,7 @@ export function createLake(frame, summitMotion, lockedDepth) {
     h = 0,
     dpr = 1,
     shore = 0,
+    sceneDepth = 0,
     ready = false,
     visible = true,
     raf = 0,
@@ -735,7 +737,7 @@ export function createLake(frame, summitMotion, lockedDepth) {
     )
       return 'light';
     if (Math.hypot(px - skyX(), y - skyY()) < radius() * 1.06) return 'sun';
-    return y < shore - 0.25 * stillFrame() ? 'sky' : 'lake';
+    return y < shore - 0.25 * sceneDepth ? 'sky' : 'lake';
   }
   function skim(point) {
     const kind = landmark(point);
@@ -764,7 +766,7 @@ export function createLake(frame, summitMotion, lockedDepth) {
   function drawSignals(t) {
     if (!motionAllowed) return;
     const u = shoreUnit(),
-      depth = stillFrame();
+      depth = sceneDepth;
     const ink = light ? '#1c4b87' : '#c1e1ff',
       mist = light ? '#2b6498' : '#83bfff',
       lamp = light ? '#ad5b16' : '#ffd392';
@@ -965,9 +967,9 @@ export function createLake(frame, summitMotion, lockedDepth) {
 
   const sailPrint = new Map();
   function vessel(t, blue) {
-    const scale = Math.min(1.32 * dpr, stillFrame() / 187, w / 230),
+    const scale = Math.min(1.32 * dpr, sceneDepth / 187, w / 230),
       x = w * boatX(),
-      y = shore + stillFrame() * 0.152 + scale * (0.76 * Math.sin(t * 2.65) + 0.48 * Math.cos(4.2 * t));
+      y = shore + sceneDepth * 0.152 + scale * (0.76 * Math.sin(t * 2.65) + 0.48 * Math.cos(4.2 * t));
     const white = light ? '#111923' : '#eaf5ff';
     ctx.save();
     ctx.translate(x, y);
@@ -1060,11 +1062,10 @@ export function createLake(frame, summitMotion, lockedDepth) {
     ctx.restore();
   }
 
-  let approach = 0,
-    viewportDepth = 0;
+  let approach = 0;
   const skyX = () => w * 0.5;
-  const skyY = () => shore - stillFrame() * 0.413;
-  const radius = () => Math.min(w * 0.187, stillFrame() * 0.242);
+  const skyY = () => shore - sceneDepth * 0.413;
+  const radius = () => Math.min(w * 0.187, sceneDepth * 0.242);
   function rng(i) {
     const raw = Math.sin(i * 54.723 + 19.889) * 9681.173;
     return raw - Math.floor(raw);
@@ -1086,11 +1087,8 @@ export function createLake(frame, summitMotion, lockedDepth) {
     }
     g.restore();
   }
-  function stillFrame() {
-    return Math.min(range.height, Math.round(lockedDepth() * dpr));
-  }
   function shoreUnit() {
-    return Math.min(stillFrame() / 225, w / 439);
+    return Math.min(sceneDepth / 225, w / 439);
   }
   function drawPlates() {
     const size = shoreUnit();
@@ -1193,23 +1191,32 @@ export function createLake(frame, summitMotion, lockedDepth) {
         g.fillRect(Math.max(-edge, left), y * r, Math.min(edge, right) - Math.max(-edge, left), h);
     }
     g.restore();
-    tintSky(g, w, shore, stillFrame(), skyX(), skyY(), radius());
+    tintSky(g, w, shore, sceneDepth, skyX(), skyY(), radius());
     drawPlates();
     dirty = false;
   }
   function draw() {
     if (!ready || !w || !shore) return;
     if (dirty) sketch();
-    if (bankWidth) ctx.clearRect(0, h, w, c.height - h);
-    ctx.drawImage(range, 0, 0, w, shore, 0, 0, w, shore);
+    const visibleDepth = view.visibleDepth || h / dpr;
+    const top = bankWidth ? Math.max(0, Math.floor(-view.lift * dpr)) : 0;
+    const bottom = bankWidth ? Math.min(h, Math.ceil((visibleDepth - view.lift) * dpr)) : h;
+    if (bankWidth) {
+      ctx.clearRect(0, bottom, w, c.height - bottom);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, w, bottom);
+      ctx.clip();
+    }
+    ctx.drawImage(range, 0, top, w, shore - top, 0, top, w, shore - top);
     const paper = light ? '#fff' : '#000',
       blue = light ? '#245295' : '#83bfff';
     ctx.fillStyle = paper;
-    ctx.fillRect(0, shore, w, h - shore);
+    ctx.fillRect(0, shore, w, bottom - shore);
     const x = skyX(),
       water = h - shore;
     const t = clockT * 0.001;
-    for (let j = 0; j < water; j += dpr) {
+    for (let j = 0; j < bottom - shore; j += dpr) {
       const f = j / water,
         k = j / dpr;
       const wave =
@@ -1223,7 +1230,7 @@ export function createLake(frame, summitMotion, lockedDepth) {
           b = Math.cos(k * 12.644 + t * 1.63);
         ctx.fillStyle = blue;
         ctx.globalAlpha = (0.43 + 0.23 * b) * (1 - f) ** 1.45;
-        const extent = stillFrame() * (0.042 + 0.27 * f);
+        const extent = sceneDepth * (0.042 + 0.27 * f);
         ctx.fillRect(x + extent * a * 0.78, shore + j, extent * (0.46 + 0.39 * b), dpr);
         ctx.fillRect(x - extent * 0.57 + extent * b * 0.48, shore + j, extent * (0.26 + 0.21 * a), dpr);
       }
@@ -1236,18 +1243,29 @@ export function createLake(frame, summitMotion, lockedDepth) {
       ctx.strokeStyle = blue;
       ctx.lineWidth = dpr;
       ctx.beginPath();
-      ctx.ellipse(ripple.x * w, shore + stillFrame() * 0.152, size, size * 0.155, 0, 0, Math.PI * 2);
+      ctx.ellipse(ripple.x * w, shore + sceneDepth * 0.152, size, size * 0.155, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
     if (ripples.length && clockT - ripples[0].time > 910) ripples.shift();
     ctx.globalAlpha = 1;
-    lightTrail(ctx, w, shore, stillFrame(), t, dpr, skyX(), skyY(), radius());
-    wakes(ctx, w, shore, stillFrame(), t, dpr);
+    lightTrail(ctx, w, shore, sceneDepth, t, dpr, skyX(), skyY(), radius());
+    wakes(ctx, w, shore, sceneDepth, t, dpr);
     birds(t);
     vessel(t, blue);
     foreground(t, water);
     drawSignals(t);
-    if (bankWidth) banks.draw(ctx, range, { shore, dpr, depth: stillFrame() / dpr, clockT, light, ...view });
+    if (bankWidth) {
+      ctx.restore();
+      banks.draw(ctx, range, {
+        shore,
+        dpr,
+        depth: sceneDepth / dpr,
+        clockT,
+        light,
+        lift: view.lift,
+        visibleDepth,
+      });
+    }
     if (document.body.classList.contains('shelf-page')) studyView.render(t);
   }
   function tick(now) {
@@ -1291,14 +1309,9 @@ export function createLake(frame, summitMotion, lockedDepth) {
   function wake() {
     if (!raf) raf = requestAnimationFrame(tick);
   }
-  function setDepth() {
-    if (!c.height) return;
-    h = Math.min(range.height, Math.round((viewportDepth || surface.clientHeight) * dpr));
-    shore = Math.round(stillFrame() * 0.72) + dpr * lakeTrim(range.height / dpr, stillFrame() / dpr);
-  }
   const control = document.getElementById('helm'),
     rest = document.getElementById('rest');
-  let prints, worker, layers, requested;
+  let prints, worker, layers, loading, requested;
   function applyPrints({ id, terrain, sun }) {
     if (id !== requested) {
       terrain.close?.();
@@ -1314,17 +1327,27 @@ export function createLake(frame, summitMotion, lockedDepth) {
     draw();
     wake();
   }
-  async function renderLocally(job) {
-    layers ??= Promise.all(
-      ['/horizon/summits.png', '/horizon/woodland.png'].map(async (src) => {
-        const image = new Image();
-        image.src = src;
-        await image.decode();
-        return image;
-      }),
-    );
-    const plates = await layers;
-    if (job.id === requested) applyPrints({ ...job, ...createPrints(job, plates) });
+  async function loadLayers() {
+    if (typeof Worker === 'function' && typeof OffscreenCanvas === 'function') {
+      try {
+        worker = new Worker(new URL('./horizon-prints.worker.js', import.meta.url), { type: 'module' });
+        worker.onmessage = ({ data }) => (data.error ? fallback() : applyPrints(data));
+        worker.onerror = fallback;
+      } catch {
+        worker = null;
+      }
+    }
+    const images = await Promise.all(terrainLayers.map(loadLayer));
+    if (worker) {
+      try {
+        const bitmaps = await Promise.all(images.map((image) => createImageBitmap(image)));
+        worker.postMessage({ layers: bitmaps }, bitmaps);
+      } catch {
+        fallback();
+      }
+    }
+    layers = images;
+    size();
   }
   const banks = createWaterline();
   const wide = matchMedia('(min-width:1000px)');
@@ -1333,28 +1356,32 @@ export function createLake(frame, summitMotion, lockedDepth) {
     view = { lift: 0, visibleDepth: 0 };
   function size() {
     if (!c.clientWidth || !c.clientHeight) return;
+    if (!layers) {
+      loading ??= loadLayers().catch(() => worker?.terminate());
+      return;
+    }
     dpr = Math.min(2, 4096 / c.clientWidth);
     const width = Math.round(c.clientWidth * dpr),
       height = Math.round(c.clientHeight * dpr);
-    const originalHeight = Math.round(surface.clientHeight * dpr);
+    h = Math.round(surface.clientHeight * dpr);
     bankWidth =
       wide.matches && !document.body.classList.contains('shelf-page')
         ? Math.max(0, Math.round((c.clientWidth - column.offsetWidth) / 2) - 7)
         : 0;
     banks.resize(bankWidth, frame.clientHeight, dpr);
-    const id = [width, height, originalHeight, bankWidth, lockedDepth(), light].join();
+    sceneDepth = Math.min(h, Math.round(lockedDepth() * dpr));
+    shore = Math.round(sceneDepth * 0.72) + dpr * lakeTrim(h / dpr, sceneDepth / dpr);
+    const id = [width, height, h, bankWidth, sceneDepth, light].join();
     if (id === requested) return;
     requested = id;
     ready = false;
-    if (width !== w || height !== c.height || originalHeight !== range.height) {
-      w = c.width = range.width = width;
-      c.height = height;
-      range.height = originalHeight;
-    }
-    setDepth();
-    const job = { id, width, shore, depth: stillFrame(), light };
+    if (width !== w) w = c.width = range.width = width;
+    if (height !== c.height) c.height = height;
+    const sampleHeight = Math.ceil(shore) + 2;
+    if (range.height !== sampleHeight) range.height = sampleHeight;
+    const job = { id, width, shore, depth: sceneDepth, light };
     if (worker) worker.postMessage(job);
-    else renderLocally(job);
+    else applyPrints({ ...job, ...createPrints(job, layers) });
   }
   function fallback() {
     worker?.terminate();
@@ -1417,17 +1444,9 @@ export function createLake(frame, summitMotion, lockedDepth) {
   }
 
   function init() {
-    if (typeof Worker === 'function' && typeof OffscreenCanvas === 'function') {
-      try {
-        worker = new Worker(new URL('./horizon-prints.worker.js', import.meta.url), { type: 'module' });
-        worker.onmessage = ({ data }) => (data.error ? fallback() : applyPrints(data));
-        worker.onerror = fallback;
-      } catch {
-        fallback();
-      }
-    }
     const resize = new ResizeObserver(size);
     for (const el of [c, surface, column]) resize.observe(el);
+    window.addEventListener('resize', size);
     function disturb(e) {
       if (!bankWidth || !ready || paused || !motionAllowed || document.body.classList.contains('reading'))
         return;
@@ -1473,19 +1492,18 @@ export function createLake(frame, summitMotion, lockedDepth) {
   return {
     init,
     showLibrary(active, stage) {
+      if (active) view = { lift: 0, visibleDepth: 0 };
       studyView.show(active);
       if (active) document.querySelector('.reading-plate').prepend(stage);
       else document.querySelector('.activity').before(stage);
       size();
     },
-    compose(close, depth, scroll) {
+    compose(close, scroll) {
       const shifted = scroll && (scroll.lift !== view.lift || scroll.depth !== view.visibleDepth);
       if (shifted) view = { lift: scroll.lift, visibleDepth: scroll.depth };
       if (scroll && !paused) moveWater(scroll);
-      if (approach === close && depth === viewportDepth && !toneDirty && !shifted) return;
+      if (approach === close && !toneDirty && !shifted) return;
       approach = close;
-      viewportDepth = depth;
-      setDepth();
       dirty = true;
       wake();
     },

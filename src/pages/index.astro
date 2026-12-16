@@ -3,6 +3,7 @@ import { render } from 'astro:content';
 import { formatDate } from '../lib/content';
 import { getLogicalNotes, getSeries } from '../lib/series';
 import { calendarLayout } from '../lib/contribution-calendar.mjs';
+import { terrainLayers } from '../lib/horizon-layers.js';
 import calendar from '../data/horizon-calendar.json';
 import '../styles/horizon.css';
 
@@ -45,6 +46,19 @@ const description =
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="alternate" type="application/rss+xml" href="/rss.xml" title="Son." />
     <link rel="preload" href="/fonts/source-sans-3-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/geist-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/geist-vietnamese-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <script is:inline define:vars={{ layers: terrainLayers.map(({ src }) => src) }}>
+      if (!location.hash) {
+        for (const href of layers) {
+          const link = document.createElement('link');
+          link.rel = 'preload';
+          link.as = 'image';
+          link.href = href;
+          document.head.append(link);
+        }
+      }
+    </script>
     <script type="speculationrules" is:inline set:html={rules}></script>
     <script is:inline>
       try {

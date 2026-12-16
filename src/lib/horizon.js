@@ -686,7 +686,7 @@ function lockedDepth() {
 function followScroll() {
   if (current !== null) return;
   if (document.body.classList.contains('shelf-page')) {
-    lake.compose(1, stage.clientHeight);
+    lake.compose(1);
     return;
   }
   const bar = mast.offsetHeight,
@@ -715,7 +715,7 @@ function followScroll() {
   );
   root.setProperty('--after-water', compact + 'px');
   root.setProperty('--water-safe', bar + compact + 18 + 'px');
-  lake.compose(still ? 1 : near, full, {
+  lake.compose(still ? 1 : near, {
     depth,
     lift,
     y: scrollY,

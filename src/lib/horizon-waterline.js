@@ -38,12 +38,19 @@ export function createWaterline() {
     const start = shore / dpr + lift,
       reflectionHeight = bankHeight - start;
     const top = -lift * dpr;
-    const mask = ctx.createLinearGradient(0, top, 0, top + (visibleDepth * dpr || range.height));
+    const height = visibleDepth * dpr;
+    const skyFade = 0.05,
+      waterFade = 0.79;
+    const mask = ctx.createLinearGradient(0, top, 0, top + height);
     mask.addColorStop(0, '#0000');
-    mask.addColorStop(0.05, '#000');
-    mask.addColorStop(0.79, '#000');
+    mask.addColorStop(skyFade, '#000');
+    mask.addColorStop(waterFade, '#000');
     mask.addColorStop(0.99, '#0000');
     ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, Math.floor(top), w, Math.ceil(height * skyFade) + 1);
+    ctx.rect(0, Math.floor(top + height * waterFade), w, Math.ceil(height * (1 - waterFade)) + 2);
+    ctx.clip();
     ctx.globalCompositeOperation = 'destination-in';
     ctx.fillStyle = mask;
     ctx.fillRect(0, 0, w, ctx.canvas.height);

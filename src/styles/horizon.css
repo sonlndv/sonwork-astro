@@ -581,7 +581,6 @@ html.long-bio .profile{position:relative;top:auto}
 @media(max-width:1090px){#cv .group[aria-labelledby=skills] .cv-skills{grid-template-columns:minmax(0,1fr);gap:3px}.cv-skills dd+dt{margin-top:12px}}
 @media(max-width:810px){
  .foot{position:relative;margin-top:50px;padding-top:15px}
- .foot:before{position:absolute;content:'';top:-12px;height:12px;width:24px;left:calc(50% - 12px);background:var(--accent);mask:url(/horizon/sun.png) top center/24px 24px no-repeat}
  .reader-end{padding-bottom:15px}
 }
 .read .story p.decision{font-size:clamp(21px,1.8vw,26px);color:var(--title);letter-spacing:-.026em;font-weight:600;line-height:1.36;text-wrap:balance;margin-bottom:18px}
@@ -671,7 +670,6 @@ body[data-home] #cv #library .post .date{font:430 15px/1.35 var(--face);order:2;
 body[data-home] #cv #library .source .date{color:var(--accent);order:0;margin-top:-2px}
 body[data-home] #cv #library .source .post-title span{color:var(--accent);font-size:17px}
 body[data-home] #cv #library #notes .post-title svg{display:inline-block;vertical-align:middle;width:17px;height:17px;margin:0 0 2px 5px;color:var(--accent)}
-body[data-home] #cv .foot:before{content:none}
 body[data-home] #cv .timeline .role .job-meta{padding:0}
 body[data-home] #cv .timeline .role[open] summary h3{color:var(--title)}
 body[data-home] #cv #library .post:hover .post-title{color:var(--accent)}
