@@ -80,7 +80,7 @@ h2{letter-spacing:-.033em;font-size:1.47rem;line-height:1.26}
 .months span{white-space:nowrap}
 .months span:last-child{justify-self:end}
 .days{grid-template-rows:repeat(7,1fr);grid-auto-flow:column;cursor:crosshair;touch-action:pan-y}
-.days i{aspect-ratio:1;border-radius:2px;pointer-events:none}
+.days i{width:100%;aspect-ratio:1;border-radius:2px;pointer-events:none}
 [data-level="0"]{background:var(--empty)}
 [data-level="1"]{background:var(--one)}
 [data-level="2"]{background:var(--two)}
@@ -431,8 +431,8 @@ body{isolation:isolate}
 .plot-mode svg{width:15px;height:15px}
 .plot-mode button[aria-pressed=true]{color:var(--accent)}
 .plot-mode button:hover{color:var(--title)}
-.days,.weekly{height:clamp(80px,7vw,104px)}
-.days i{aspect-ratio:auto;border-radius:1.5px}
+.weekly{height:clamp(80px,7vw,104px)}
+.days i{border-radius:1.5px}
 .months{margin:8px 0}
 .stats{margin-top:3px;min-height:44px}
 .day-label{font:400 12px/1.5 var(--mono)}
@@ -490,7 +490,7 @@ body{isolation:isolate}
  .reader-meter{top:58px}
  .heat-head{padding-right:140px}.heat-head a{width:36px}
  .heading h2{font-size:22px}.project-title{font-size:18px}
- .days,.weekly{height:clamp(50px,14vw,92px)}
+ .weekly{height:clamp(50px,14vw,92px)}
  .desc{font-size:15px}.project{padding-block:15px}
  .read .story{font-size:17px}.read h2{font-size:28px}
 }
@@ -702,7 +702,6 @@ body[data-home] #cv #library .post .post-title .end-word svg{width:.7em;height:.
 body[data-home] #cv #library .post .post-title:hover .end-word svg{transform:translateX(2px)}
 body[data-home] .read .meta{font-family:var(--face);font-size:16px}
 body[data-home] #cv .heat :is(.weekly,.days) {touch-action:pan-y}
-body[data-home] #cv .days i {aspect-ratio:auto}
 body[data-home] .role summary{list-style:none}
 body[data-home].list-index #cv #library .post .teaser{display:none}
 body[data-home] .activity .heat{
@@ -723,7 +722,8 @@ body[data-home] .activity .heat .step{margin-left:0;display:flex;min-width:40px;
 body[data-home] .activity .heat #earlier{margin-left:auto}
 body[data-home] .activity .heat .key{margin-left:auto}
 body[data-home] .activity .heat .step:disabled{opacity:.32}
-body[data-home] .activity .heat :is(.weekly,.days){grid-row:2;min-width:0;width:100%;height:clamp(67px,8.4svh,96px);margin-top:12px}
+body[data-home] .activity .heat :is(.weekly,.days){grid-row:2;min-width:0;width:100%;margin-top:12px}
+body[data-home] .activity .heat .weekly{height:clamp(67px,8.4svh,96px)}
 body[data-home] .activity .heat .months{grid-row:3;margin:10px 0 0;color:var(--minor);gap:0}
 body[data-home] .activity .heat .stats{grid-row:4;margin-top:2px}
 body[data-home] .activity .heat .step{min-width:44px;height:44px}
@@ -759,7 +759,8 @@ body[data-home] #cv .role .where-work{font-size:clamp(16px,1.25vw,18px)}
 @media(max-width:899px){
  body[data-home] .activity .heat{margin-top:clamp(21px,3.1svh,36px)}
  body[data-home] .activity .plot-mode{gap:16px}
- body[data-home] .activity .heat :is(.weekly,.days){height:clamp(64px,11vw,82px);margin-top:13px}
+ body[data-home] .activity .heat :is(.weekly,.days){margin-top:13px}
+ body[data-home] .activity .heat .weekly{height:clamp(64px,11vw,82px)}
  body[data-home] .activity .heat .heat-head h2#total{font-size:clamp(15px,4.05vw,19px)}
  body[data-home] .activity .plot-mode button{font-size:15px}
  body[data-home] .activity .heat .stats .day-label{font-size:14px}
@@ -856,7 +857,6 @@ body[data-home] .activity .heat{margin-top:calc(clamp(21px,3svh,34px) + var(--en
 body[data-home] .activity .plot-mode button{min-width:44px}
 body[data-home] .activity .heat .plot-mode{margin-right:-4px}
 .activity .heat :is(.weekly,.days){touch-action:pan-y}
-.activity .days i{aspect-ratio:auto}
 body[data-home] #cv>.group[data-chapter]{width:var(--lane);margin:0 auto;padding:0 0 24px;display:block;min-height:0}
 body[data-home] #cv>.group[data-chapter=built]{margin-top:clamp(42px,6svh,84px);min-height:calc(92svh - var(--after-water,30svh))}
 body[data-home] #cv>.group[data-chapter=experience]{margin-top:clamp(44px,7svh,90px)}
@@ -880,7 +880,7 @@ body[data-home] .foot .wordmark{display:inline-flex;align-items:center;justify-c
 @media(min-width:1100px){
  body[data-home]{--lane:clamp(850px,72vw,1030px);--intro:min(818px,100% - 2 * var(--pad))}
  body[data-home] .profile .connect{max-width:708px}
- body[data-home] .activity .heat :is(.weekly,.days){height:clamp(82px,9.7svh,118px)}
+ body[data-home] .activity .heat .weekly{height:clamp(82px,9.7svh,118px)}
  body[data-home] #cv>.group .role .job{grid-template-columns:17% 34% 1fr;gap:clamp(24px,2vw,38px)}
  body[data-home] #cv .project .desc{font-size:clamp(17px,1.35vw,21px)}
  body[data-home] #cv .project{padding-block:clamp(14px,2.25svh,24px)}

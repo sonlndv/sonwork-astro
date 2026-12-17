@@ -1141,8 +1141,6 @@ function setupPlot() {
   function switchPlot(ridge, animate = true) {
     if (ridge === weekly) return;
     reset();
-    const src = weekly ? plot : grid,
-      box = src.getBoundingClientRect();
     weekly = ridge;
     heat.classList.toggle('is-ridge', ridge);
     grid.hidden = ridge;
@@ -1163,8 +1161,10 @@ function setupPlot() {
       manipulated = weekPicked;
       choose(chosen);
     }
-    if (!animate || !summitMotion.matches || !box.width) return;
+    if (!animate || !summitMotion.matches) return;
     const dst = ridge ? plot : grid;
+    const box = dst.getBoundingClientRect();
+    if (!box.width) return;
     const fxLayer = document.createElement('canvas'),
       base = heat.getBoundingClientRect();
     fxLayer.className = 'transit';
