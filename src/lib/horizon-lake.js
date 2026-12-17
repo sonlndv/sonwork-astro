@@ -1532,7 +1532,7 @@ export function createLake(frame, summitMotion, lockedDepth) {
   }
   const control = document.getElementById('helm'),
     rest = document.getElementById('rest');
-  let prints, worker, layers, loading, requested;
+  let prints, worker, layers, loading, requested, printTimeout;
   const stored = new Map();
   let printId = 0;
   function applyPrints({ id, terrain, sun }) {
@@ -1541,6 +1541,7 @@ export function createLake(frame, summitMotion, lockedDepth) {
       sun.close?.();
       return;
     }
+    clearTimeout(printTimeout);
     const firstFrame = !prints;
     const frozen = ready && paused;
     const { key } = requested;
@@ -1586,7 +1587,7 @@ export function createLake(frame, summitMotion, lockedDepth) {
           sky = data.sky;
           if (!paused && motionAllowed) dirty = true;
         };
-        worker.onerror = fallback;
+        worker.onerror = worker.onmessageerror = fallback;
       } catch {
         worker = null;
       }
@@ -1668,10 +1669,13 @@ export function createLake(frame, summitMotion, lockedDepth) {
     }
     if (worker) {
       if (skyHeight && !sky) job.sky = skyFrame();
+      clearTimeout(printTimeout);
+      printTimeout = setTimeout(fallback, 1200);
       worker.postMessage(job);
     } else applyPrints({ ...job, ...createPrints(job, layers) });
   }
   function fallback() {
+    clearTimeout(printTimeout);
     worker?.terminate();
     worker = null;
     requested = null;
