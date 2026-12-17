@@ -5,6 +5,7 @@ import { getLogicalNotes, getSeries } from '../lib/series';
 import { validateCalendar } from '../lib/contribution-calendar.mjs';
 import { contributionYear } from '../lib/horizon-year';
 import { terrainPreview } from '../lib/horizon-layers.js';
+import phoneLake from '../assets/phone-1.webp?url&no-inline';
 import printWorkerUrl from '../lib/horizon-prints.worker.js?worker&url';
 import snapshot from '../data/horizon-calendar.json';
 import '../styles/horizon.css';
@@ -50,6 +51,7 @@ const description =
     <link rel="canonical" href="https://sonwork.org/" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="alternate" type="application/rss+xml" href="/rss.xml" title="Son." />
+    <link rel="preload" href={phoneLake} as="image" media="(max-width: 600px)" fetchpriority="high" />
     <link rel="preload" href="/fonts/source-sans-3-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/geist-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/geist-vietnamese-600-normal.woff2" as="font" type="font/woff2" crossorigin />

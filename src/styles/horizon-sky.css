@@ -61,16 +61,15 @@ body[data-home]:not(.shelf-page) .stage {
   overflow: visible;
 }
 body:not(.shelf-page) .stage .crossing {
-  top: calc(0px - var(--sky, 0px));
+  transform: translateY(calc(0px - var(--sky, 0px)));
   height: calc(100% + var(--sky, 0px));
   pointer-events: none;
 }
 body:not(.shelf-page) .stage .surface {
-  margin-top: var(--sky, 0px);
+  transform: translateY(calc(var(--sky, 0px) + var(--lift, 0px)));
 }
 body:not(.shelf-page) #firmament {
-  position: relative;
-  top: calc(0px - var(--sky, 0px));
+  transform: translateY(calc(0px - var(--sky, 0px)));
   height: calc(100% + var(--sky, 0px));
 }
 @media (min-width: 1000px) {
@@ -276,6 +275,6 @@ body[data-home] {
 @media (max-width: 600px) {
   body[data-home] {
     --still-air: url('../assets/phone-0.webp');
-    --still-lake: url('../assets/phone-1.webp');
+    --still-lake: url('../assets/phone-1.webp?no-inline');
   }
 }

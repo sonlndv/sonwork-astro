@@ -1,4 +1,4 @@
-import { skyPlate } from './horizon-sky.js';
+import { renderSky } from './horizon-sky.js';
 import { moonSize, moonCuts, valley, glints } from './horizon-moon.js';
 import { createWaterline } from './horizon-waterline.js';
 import { loadTerrain } from './horizon-layers.js';
@@ -1329,6 +1329,30 @@ export function createLake(frame, summitMotion, lockedDepth) {
   function sceneDimensions() {
     return { w, shore, dpr, depth: sceneDepth, day: light, skyHeight };
   }
+  function skyFrame() {
+    return {
+      ...sceneDimensions(),
+      density: window.devicePixelRatio || 1,
+      t: clockT,
+      moonY: skyY(),
+      r: radius(),
+      scroll: scrollY,
+    };
+  }
+  let sky,
+    pendingSky = false;
+  function drawSky(shared) {
+    if (!skyHeight) return;
+    const image = worker && sky ? sky : renderSky(skyFrame());
+    const height = Math.round(skyHeight * dpr);
+    const cut = (image.height * height) / (height + shore);
+    ctx.drawImage(image, 0, 0, image.width, cut, 0, -height, w, height);
+    g.drawImage(image, 0, cut, image.width, image.height - cut, 0, 0, w, shore);
+    if (shared && meteors.length) {
+      drawMeteors(ctx);
+      drawMeteors(g);
+    }
+  }
   function sketch() {
     const X = skyX(),
       r = radius();
@@ -1339,7 +1363,7 @@ export function createLake(frame, summitMotion, lockedDepth) {
     if (document.body.classList.contains('shelf-page')) g.fillRect(0, 0, w, shore);
     const sharedSky = !view.lift && !document.body.classList.contains('shelf-page');
     if (document.body.classList.contains('shelf-page')) constellations();
-    else skyPlate(ctx, g, sceneDimensions(), clockT, Y, r, sharedSky && meteors.length ? drawMeteors : null);
+    else drawSky(sharedSky);
     g.save();
     g.translate(X, Y);
     g.beginPath();
@@ -1485,13 +1509,13 @@ export function createLake(frame, summitMotion, lockedDepth) {
     last = now;
     if (moving) {
       clockT += dt;
-      if (
-        clockT - lastSky >= 31 &&
-        (meteors.length ||
-          (!document.body.classList.contains('shelf-page') && scrollY < profile.offsetHeight))
-      ) {
+      if (clockT - lastSky >= 31 && (meteors.length || scrollY < skyHeight)) {
         lastSky = clockT;
-        dirty = true;
+        if (worker && !pendingSky && scrollY < skyHeight) {
+          pendingSky = true;
+          worker.postMessage({ id: printId, sky: skyFrame() });
+        }
+        if (!worker || meteors.length) dirty = true;
       }
       sailOn(dt);
     }
@@ -1550,7 +1574,18 @@ export function createLake(frame, summitMotion, lockedDepth) {
       try {
         worker = window.lakeWorker ?? new Worker(printWorkerUrl, { type: 'module' });
         delete window.lakeWorker;
-        worker.onmessage = ({ data }) => (data.error ? fallback() : applyPrints(data));
+        worker.onmessage = ({ data }) => {
+          if (data.error) return fallback();
+          if (!data.sky) return applyPrints(data);
+          if (data.id !== printId) {
+            data.sky.close();
+            return;
+          }
+          pendingSky = false;
+          sky?.close();
+          sky = data.sky;
+          if (!paused && motionAllowed) dirty = true;
+        };
         worker.onerror = fallback;
       } catch {
         worker = null;
@@ -1559,7 +1594,7 @@ export function createLake(frame, summitMotion, lockedDepth) {
     await loadTerrain(prepareLayers);
   }
   async function prepareLayers(images) {
-    if (worker && !images.quick) {
+    if (worker) {
       try {
         const bitmaps = await Promise.all(images.map((image) => createImageBitmap(image)));
         worker.postMessage({ layers: bitmaps }, bitmaps);
@@ -1601,7 +1636,11 @@ export function createLake(frame, summitMotion, lockedDepth) {
     shore = Math.round(sceneDepth * 0.72) + dpr * lakeTrim(h / dpr, sceneDepth / dpr);
     const geometry = [width, canvasHeight, outputWidth, outputHeight, h, bankWidth, sceneDepth, light].join();
     if (geometry === requested?.geometry && layers === requested.layers) return;
-    if (geometry !== requested?.geometry) ready = false;
+    if (geometry !== requested?.geometry) {
+      ready = false;
+      sky?.close();
+      sky = null;
+    }
     const key = geometry + (layers.quick ? 'q' : 'd');
     requested = { geometry, layers, key };
     if (width !== w) {
@@ -1615,24 +1654,22 @@ export function createLake(frame, summitMotion, lockedDepth) {
     const sampleHeight = Math.ceil(shore) + 2;
     if (range.height !== sampleHeight) range.height = sampleHeight;
     const job = { id: ++printId, width, shore, depth: sceneDepth, light };
-    if (stored.has(key)) applyPrints({ ...job, ...stored.get(key) });
-    else if (layers.quick) {
+    pendingSky = false;
+    if (stored.has(key)) {
+      applyPrints({ ...job, ...stored.get(key) });
+      return;
+    }
+    if (layers.quick) {
       const factor = Math.min(1, 790 / width);
-      applyPrints({
-        ...job,
-        ...createPrints(
-          {
-            ...job,
-            quick: true,
-            width: Math.round(width * factor),
-            shore: Math.round(shore * factor),
-            depth: Math.round(sceneDepth * factor),
-          },
-          layers,
-        ),
-      });
-    } else if (worker) worker.postMessage(job);
-    else applyPrints({ ...job, ...createPrints(job, layers) });
+      job.quick = true;
+      job.width = Math.round(width * factor);
+      job.shore = Math.round(shore * factor);
+      job.depth = Math.round(sceneDepth * factor);
+    }
+    if (worker) {
+      if (skyHeight && !sky) job.sky = skyFrame();
+      worker.postMessage(job);
+    } else applyPrints({ ...job, ...createPrints(job, layers) });
   }
   function fallback() {
     worker?.terminate();

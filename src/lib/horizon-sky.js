@@ -1,4 +1,5 @@
-const layer = () => document.createElement('canvas');
+const layer = () =>
+  typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(1, 1) : document.createElement('canvas');
 const plate = layer(),
   base = layer(),
   silk = layer(),
@@ -28,9 +29,9 @@ const ray = Float32Array.from({ length: lutSize * 2 + 1 }, (_, i) => {
   return smooth((h + 0.022) * 31) * exp(-max(0, h) * 11.5);
 });
 const cloud = Float32Array.from(ray, (_, i) => bell(((i - lutSize) / lutSize - 0.08) / 0.18));
-function prepare(W, H, P, depth, day, D, sy, r) {
+function prepare(W, H, P, depth, day, D, sy, r, density) {
   seed = 7890;
-  const scale = min(D, max(1, Math.min(devicePixelRatio || 1, 1.6)), 1920 / W);
+  const scale = min(D, max(1, min(density, 1.6)), 1920 / W);
   const wid = round(W * scale),
     ht = round(H * scale);
   plate.width = base.width = wid;
@@ -189,7 +190,7 @@ function prepare(W, H, P, depth, day, D, sy, r) {
 let lastPhase = -1;
 function current(t, day, fade) {
   if (!fade) {
-    if (lastPhase !== -2) c.drawImage(base, 0, 0);
+    c.drawImage(base, 0, 0);
     lastPhase = -2;
     return;
   }
@@ -282,27 +283,17 @@ function current(t, day, fade) {
   c.globalAlpha = 1;
   c.globalCompositeOperation = 'source-over';
 }
-export const skyPlate = (ctx, g, { w, shore, dpr, depth, day, skyHeight }, t, moonY, r, meteors) => {
+export function renderSky({ w, shore, dpr, depth, day, skyHeight, t, moonY, r, density, scroll }) {
   const W = w / dpr,
     P = round(skyHeight * dpr),
     H = (P + shore) / dpr;
   if (!P || !W) return;
-  const next = [w, P, shore, depth, day].join();
+  const next = [w, P, shore, depth, day, density, dpr].join();
   if (next !== key) {
     lastPhase = -1;
-    prepare(W, H, P / dpr, depth / dpr, day, dpr, (P + moonY) / dpr, r / dpr);
+    prepare(W, H, P / dpr, depth / dpr, day, dpr, (P + moonY) / dpr, r / dpr, density);
     key = next;
   }
-  current(t, day, 1 - smooth((scrollY - (P / dpr) * 0.52) / ((P / dpr) * 0.46)));
-  if (meteors) {
-    c.save();
-    c.scale(plate.width / w, plate.height / (P + shore));
-    c.translate(0, P);
-    meteors(c);
-    c.restore();
-    if (lastPhase === -2) lastPhase = -1;
-  }
-  const cut = (plate.height * P) / (P + shore);
-  ctx.drawImage(plate, 0, 0, plate.width, cut, 0, -P, w, P);
-  g.drawImage(plate, 0, cut, plate.width, plate.height - cut, 0, 0, w, shore);
-};
+  current(t, day, 1 - smooth((scroll - skyHeight * 0.52) / (skyHeight * 0.46)));
+  return plate;
+}
