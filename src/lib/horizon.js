@@ -1289,8 +1289,7 @@ function setupPlot() {
   );
   q('.plot-mode').hidden = false;
   if (summitMotion.matches) switchPlot(true, false);
-  async function refresh() {
-    if (document.hidden) return;
+  async function updateCalendar() {
     try {
       const response = await fetch('/api/github-calendar', {
         credentials: 'omit',
@@ -1329,12 +1328,32 @@ function setupPlot() {
         describe(q('#earlier'), 'Previous week');
         describe(q('#later'), 'Next week');
       }
+      return meta.mode !== 'stale';
     } catch {
-      return;
+      return false;
     }
   }
+  const interval = 15 * 60 * 1000;
+  let timer, due = 0, busy = false, retryDelay = 1500;
+  async function refresh() {
+    clearTimeout(timer);
+    if (document.hidden || busy) return;
+    const remaining = due - Date.now();
+    if (remaining > 0) {
+      timer = setTimeout(refresh, remaining);
+      return;
+    }
+    busy = true;
+    const fresh = await updateCalendar();
+    busy = false;
+    const delay = fresh ? interval : retryDelay;
+    retryDelay = fresh ? 1500 : Math.min(interval, Math.max(60_000, retryDelay * 2));
+    due = Date.now() + delay;
+    if (!document.hidden) timer = setTimeout(refresh, delay);
+  }
+  document.addEventListener('visibilitychange', refresh);
+  window.addEventListener('pageshow', refresh);
   refresh();
-  setInterval(refresh, 15 * 60 * 1000);
 }
 
 let cancelPlot = () => {},

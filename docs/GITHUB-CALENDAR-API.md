@@ -4,6 +4,8 @@ The approved private integration adds an exact read-only `GET`/`HEAD /api/github
 
 ## Data and failures
 
+The homepage retries a missed refresh after 1.5 seconds, then backs off from one minute to 15 minutes if failures continue. A successful refresh restores the normal 15-minute interval. Hidden tabs pause polling and catch up when visible. The Worker uses `waitUntil` so a visitor leaving during a shared refresh does not cancel the fetch for other visitors.
+
 `src/lib/github-calendar-api.mjs` owns the provider, projection, bounded response reader, cache and fallback. The upstream URL is fixed to GitHub's official GraphQL endpoint and the query fixes `user(login: "sonlndv")`. It requests only `totalContributions` and day `date`, `contributionCount`, `contributionLevel`. The rolling window is 365 UTC dates ending today. Dates, continuity, counts, levels and total must reconcile before data is accepted. No repository, message, commit or private identity fields are returned. Public-profile aggregate counts may include anonymized activity according to the account's public profile settings; the dedicated token must not grant optional private/internal access.
 
 The response is `{ calendar, meta: { mode, fetchedAt, stale, source } }`. Modes are `fresh`, `cache`, `stale` (last successful fetch) and `snapshot` (pinned fallback). Fetched time records the data fetch, not the last caller request. Provider errors, missing credentials, 401/403/429, timeouts, invalid/oversized data and GraphQL errors retain the last valid calendar. Upstream messages and headers are not returned or logged. Caller query parameters are rejected with 400; methods other than GET/HEAD return 405. All other legacy API retirement behavior remains unchanged.

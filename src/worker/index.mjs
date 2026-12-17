@@ -27,10 +27,14 @@ function redirect(request, target, privateQuery = false) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const path = normalized(url.pathname);
-    if (url.pathname === '/api/github-calendar') return calendarResponse(request, serviceFor(env));
+    if (url.pathname === '/api/github-calendar') {
+      const response = calendarResponse(request, serviceFor(env));
+      ctx?.waitUntil(response);
+      return response;
+    }
     // Strip the complete query before a private legacy link reaches any new page.
     if (path === '/api/unsubscribe') return redirect(request, '/subscribe', true);
     if (path === '/book' || path === '/book/status') return redirect(request, '/about', true);
