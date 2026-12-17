@@ -1340,6 +1340,7 @@ export function createLake(frame, summitMotion, lockedDepth) {
     };
   }
   let sky,
+    skyChanged = false,
     pendingSky = false;
   function drawSky(shared) {
     if (!skyHeight) return;
@@ -1404,7 +1405,8 @@ export function createLake(frame, summitMotion, lockedDepth) {
   }
   function draw() {
     if (!ready || !w || !shore) return;
-    if (dirty) {
+    if (dirty || skyChanged) {
+      skyChanged = false;
       const detail = prints.quick ? 'preview' : 'full';
       if (document.body.dataset.detail !== detail) document.body.dataset.detail = detail;
       meteors = meteors.filter((m) => clockT - m.born < m.duration);
@@ -1502,21 +1504,23 @@ export function createLake(frame, summitMotion, lockedDepth) {
       dirty = true;
     }
     const dt = Math.max(0, Math.min(now - last, 65));
-    if (moving && now - last < 15 && !dirty) {
+    const interacting = meteors.length || helm !== null || signals.length || ripples.length || glisten.length;
+    if (moving && !dirty && now - last < (interacting ? 15 : 31)) {
       wake();
       return;
     }
     last = now;
     if (moving) {
       clockT += dt;
-      if (clockT - lastSky >= 31 && (meteors.length || scrollY < skyHeight)) {
+      if (clockT - lastSky >= 62 && scrollY < skyHeight) {
         lastSky = clockT;
-        if (worker && !pendingSky && scrollY < skyHeight) {
+        if (worker && !pendingSky) {
           pendingSky = true;
           worker.postMessage({ id: printId, sky: skyFrame() });
         }
-        if (!worker || meteors.length) dirty = true;
+        if (!worker) dirty = true;
       }
+      if (meteors.length) dirty = true;
       sailOn(dt);
     }
     if (moving) advanceWater(dt, clockT);
@@ -1585,7 +1589,7 @@ export function createLake(frame, summitMotion, lockedDepth) {
           pendingSky = false;
           sky?.close();
           sky = data.sky;
-          if (!paused && motionAllowed) dirty = true;
+          if (!paused && motionAllowed) skyChanged = true;
         };
         worker.onerror = worker.onmessageerror = fallback;
       } catch {
@@ -1619,7 +1623,8 @@ export function createLake(frame, summitMotion, lockedDepth) {
       });
       return;
     }
-    dpr = Math.min(2, 3400 / c.clientWidth);
+    const density = Math.max(1.5, window.devicePixelRatio || 1);
+    dpr = Math.min(wide.matches ? 2 : density, 2, 3400 / c.clientWidth);
     skyHeight = profile.offsetHeight;
     frame.style.setProperty('--sky', skyHeight + 'px');
     const width = Math.round(c.clientWidth * dpr);
