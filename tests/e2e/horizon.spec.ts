@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
 const capture = JSON.parse(readFileSync('src/data/horizon-calendar.json', 'utf8'));
+const yearDays = capture.days.filter((day: { date: string }) => day.date.startsWith('2026-'));
 
 test('the CV is one scroll with linked sections and a usable keyboard calendar', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -19,12 +20,13 @@ test('the CV is one scroll with linked sections and a usable keyboard calendar',
     'Listed on Omarchy',
   ]);
   await expect(page.locator('#total')).toHaveText('2,828 GitHub contributions');
-  await expect(page.locator('.days i')).toHaveCount(capture.days.length);
+  await expect(page.locator('.days i')).toHaveCount(yearDays.length);
   await page.locator('.days').press('Home');
-  await expect(page.locator('.days')).toHaveAttribute('aria-valuetext', /Dec 14, 2025/);
+  await expect(page.locator('.days')).toHaveAttribute('aria-valuetext', /Jan 1, 2026/);
   await page.locator('[data-mode=ridge]').click();
   await page.locator('.weekly').press('End');
-  await expect(page.locator('.weekly')).toHaveAttribute('aria-valuenow', '53');
+  await expect(page.locator('.weekly')).toHaveAttribute('aria-valuenow', '51');
+  await expect(page.locator('.weekly')).toHaveAttribute('aria-valuetext', /Dec 13 – Dec 14/);
   for (const id of ['built', 'experience', 'library']) {
     await page.locator('[data-go=' + id + ']').click();
     await expect(page.locator('[aria-current=location]')).toHaveAttribute('href', '#' + id);
@@ -110,7 +112,7 @@ test('the CV refreshes both calendar views from the public endpoint and keeps a 
     day.count = 0;
     day.level = 0;
   });
-  today.days[0].count = today.days[0].level = 1;
+  today.days.at(-1).count = today.days.at(-1).level = 1;
   let first = true;
   await page.route('**/api/github-calendar', (route) => {
     const calendar = first ? today : { ...today, total: 999 };
@@ -123,5 +125,5 @@ test('the CV refreshes both calendar views from the public endpoint and keeps a 
   await expect(page.locator('.weekly')).toHaveAttribute('aria-valuetext', /1 contribution$/);
   await page.reload();
   await expect(page.locator('#total')).toHaveText('2,828 GitHub contributions');
-  await expect(page.locator('.days i')).toHaveCount(capture.days.length);
+  await expect(page.locator('.days i')).toHaveCount(yearDays.length);
 });

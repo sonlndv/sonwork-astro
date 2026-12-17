@@ -1,8 +1,9 @@
 import { createLake, lakeTrim } from './horizon-lake.js';
 import { curve } from './horizon-prints.js';
+import { contributionYear } from './horizon-year';
 import fallback from '../data/horizon-calendar.json';
 import shelf from '../data/reading-shelf.json';
-let calendar = fallback;
+let calendar = contributionYear(fallback);
 const q = (s) => document.querySelector(s),
   all = (s) => Array.from(document.querySelectorAll(s));
 const paths = {
@@ -44,11 +45,10 @@ function themeUI() {
   q('#theme').innerHTML = icon(light ? 'moon' : 'sun');
   describe(q('#theme'), light ? 'Switch to dark mode' : 'Switch to light mode');
 }
-let days = calendar.days;
+let { days, offset } = calendar;
 const grid = q('.days');
 let chosen = days.length - 1,
   active = false;
-let offset = new Date(calendar.from).getUTCDay();
 const dayFormat = (date, year = true) =>
   new Date(date).toLocaleDateString('en-US', {
     day: 'numeric',
@@ -75,28 +75,12 @@ function choose(i) {
   showCount(active ? chosen : null);
 }
 function renderCalendar() {
-  renderLedger();
   q('#total').textContent =
     calendar.total.toLocaleString('en-US') +
     (calendar.total === 1 ? ' GitHub contribution' : ' GitHub contributions');
   grid.setAttribute('aria-label', 'Contribution date. Left and right move by day, up and down by week.');
   grid.setAttribute('aria-valuemax', days.length);
-  q('.months').innerHTML = days
-    .map((d, i) => {
-      if (i !== 0 && !d.date.endsWith('-01')) return '';
-      const month = new Date(d.date).toLocaleDateString('en-US', {
-        month: 'short',
-        timeZone: 'UTC',
-      });
-      return (
-        '<span style="grid-column:' +
-        (i > days.length - 21 ? '-3 / -1' : 1 + Math.ceil((i + offset) / 7) + ' / span 2') +
-        '">' +
-        month +
-        '</span>'
-      );
-    })
-    .join('');
+  grid.style.setProperty('--weeks', calendar.columns);
   grid.innerHTML = days
     .map(
       (d, i) =>
@@ -115,15 +99,10 @@ function renderCalendar() {
 }
 function indexAt(e) {
   const r = grid.getBoundingClientRect();
-  return Math.min(
-    days.length - 1,
-    Math.max(
-      0,
-      Math.floor(((e.clientX - r.left) * 53) / r.width) * 7 +
-        Math.floor(((e.clientY - r.top) * 7) / r.height) -
-        offset,
-    ),
-  );
+  const column = Math.floor(((e.clientX - r.left) * calendar.columns) / r.width);
+  const row = Math.floor(((e.clientY - r.top) * 7) / r.height);
+  const index = column * 7 + row - offset;
+  return index >= 0 && index < days.length ? index : null;
 }
 grid.onpointermove = (e) => {
   if (e.pointerType === 'mouse') showCount(indexAt(e));
@@ -134,8 +113,10 @@ grid.onfocus = () => {
   choose(chosen);
 };
 grid.onclick = (e) => {
+  const index = indexAt(e);
+  if (index === null) return;
   active = true;
-  choose(indexAt(e));
+  choose(index);
 };
 grid.onkeydown = (e) => {
   const shift = {
@@ -986,36 +967,6 @@ function startSummit() {
   q('.timeline').addEventListener('toggle', state, true);
   setupPlot();
 }
-function renderLedger() {
-  const ledger = q('.ledger');
-  const months = new Map();
-  for (const day of days) {
-    const key = day.date.slice(0, 7);
-    if (!months.has(key)) months.set(key, { count: 0, active: 0, total: 0 });
-    const entry = months.get(key);
-    entry.count += day.count;
-    if (day.count) entry.active++;
-    entry.total++;
-  }
-  const highest = Math.max(1, ...Array.from(months.values(), (r) => r.count));
-  ledger.setAttribute(
-    'aria-label',
-    'GitHub activity by month, ' + dayFormat(calendar.from) + ' to ' + dayFormat(calendar.through),
-  );
-  ledger.innerHTML =
-    '<thead><tr><th>Month</th><th>Active days</th><th>Contributions</th></tr></thead><tbody>' +
-    Array.from(months, ([month, { count, active, total }]) => {
-      const title = new Date(month + '-01').toLocaleDateString('en-US', {
-        month: 'short',
-        year: 'numeric',
-        timeZone: 'UTC',
-      });
-      return `<tr><th scope="row">${title}</th><td>${active} / ${total}</td><td><span aria-hidden="true" style="--ratio:${count / highest}"></span>${count.toLocaleString('en-US')}</td></tr>`;
-    })
-      .reverse()
-      .join('') +
-    '</tbody>';
-}
 function setupPlot() {
   const plot = q('.weekly'),
     graph = q('.graph'),
@@ -1039,22 +990,20 @@ function setupPlot() {
       return { start, end, n };
     });
     const high = Math.max(...weeks.map((w) => w.n), 1);
-    pts = weeks.map((w, i) => [6 + i * 12, 106 - 98 * Math.sqrt(w.n / Math.max(high, 1))]);
-    const stroke = 'M' + pts.map((p) => p.join(' ')).join(' L');
+    plot.setAttribute('aria-valuemax', weeks.length);
+    pts = weeks.map((w, i) => [((i + 0.5) * 636) / calendar.columns, 106 - 98 * Math.sqrt(w.n / high)]);
+    const stroke = 'M' + pts.map((p) => p.join(' ')).join(' L') + (pts.length === 1 ? 'h0' : '');
     graph.innerHTML =
       '<defs><pattern id="grain" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="1.3" fill="currentColor"/></pattern></defs>' +
       [8, 40, 73, 106].map((y) => '<path class="gridline" d="M0 ' + y + 'H636"/>').join('') +
       '<path class="area" d="' +
       stroke +
-      ' V108 H6Z" fill="url(#grain)" opacity=".66"/><path class="trace" d="' +
+      ` V108 H${pts[0][0]}Z" fill="url(#grain)" opacity=".66"/><path class="trace" d="` +
       stroke +
       '"/><path class="cursor"/><circle class="pin" r="4" stroke="var(--bg)" stroke-width="1.5" fill="var(--title)"/>';
     pin = q('.pin');
     guide = q('.cursor');
-    at =
-      selected < 0
-        ? weeks.findIndex((w) => w.n === high)
-        : Math.min(weeks.length - 1, Math.floor((selected + offset) / 7));
+    at = selected < 0 ? weeks.length - 1 : Math.floor((selected + offset) / 7);
     if (weekly) mark(at, false);
   }
   refreshRidge();
@@ -1076,6 +1025,10 @@ function setupPlot() {
     if (pick) weekPicked = true;
     at = Math.min(weeks.length - 1, Math.max(i, 0));
     const desc = frameOfWeek(at);
+    if (!weekPicked) {
+      guide.removeAttribute('d');
+      showCount(null);
+    }
     plot.setAttribute('aria-valuenow', at + 1);
     plot.setAttribute('aria-valuetext', desc);
     q('#earlier').disabled = at === 0;
@@ -1083,14 +1036,11 @@ function setupPlot() {
   }
   function hitWeek(e) {
     const b = plot.getBoundingClientRect();
-    return Math.min(
-      weeks.length - 1,
-      Math.max(0, Math.floor(((e.clientX - b.left) / b.width) * weeks.length)),
-    );
+    return Math.max(0, Math.floor(((e.clientX - b.left) / b.width) * calendar.columns));
   }
   let scrub = null;
   plot.onpointerdown = (e) => {
-    if (!e.isPrimary || e.button !== 0) return;
+    if (!e.isPrimary || e.button !== 0 || hitWeek(e) >= weeks.length) return;
     if (e.pointerType === 'mouse') {
       mark(hitWeek(e));
       plot.focus({ preventScroll: true });
@@ -1108,8 +1058,10 @@ function setupPlot() {
   };
   plot.onpointermove = (e) => {
     if (e.pointerType === 'mouse') {
-      if (e.buttons) mark(hitWeek(e));
-      else frameOfWeek(hitWeek(e));
+      const index = hitWeek(e);
+      if (e.buttons) mark(index);
+      else if (index < weeks.length) frameOfWeek(index);
+      else mark(at, false);
       return;
     }
     if (scrub?.id !== e.pointerId) return;
@@ -1139,7 +1091,6 @@ function setupPlot() {
   restorePlot = () => {
     if (weekly) mark(at, false);
     else showCount(active ? chosen : null);
-    fitMonths();
   };
   plot.onkeydown = (e) => {
     const step = {
@@ -1147,8 +1098,8 @@ function setupPlot() {
       ArrowLeft: -1,
       ArrowUp: 1,
       ArrowDown: -1,
-      Home: -53,
-      End: 53,
+      Home: -weeks.length,
+      End: weeks.length,
     }[e.key];
     if (step) {
       e.preventDefault();
@@ -1244,7 +1195,7 @@ function setupPlot() {
         const c = Math.floor((j + offset) / 7),
           r = (j + offset) % 7,
           [a, b] = pts[c],
-          k = ease(Math.min(1, Math.max(0, (f - (ridge ? c : 52 - c) * 0.005) / 0.71))),
+          k = ease(Math.min(1, Math.max(0, (f - (ridge ? c : calendar.columns - 1 - c) * 0.005) / 0.71))),
           mix = ridge ? k : 1 - k;
         const x = (a / 636) * box.width,
           y = (((r + 0.5) / 7) * (1 - mix) + ((b + 2 + ((106 - b) * r) / 7) / 112) * mix) * box.height;
@@ -1264,29 +1215,7 @@ function setupPlot() {
     });
     if (anim) fx.push(anim);
   }
-  const table = q('.tabular');
-  table.onclick = () => {
-    reset();
-    heat.classList.add('is-table');
-    table.setAttribute('aria-pressed', 'true');
-    buttons.forEach((b) => b.setAttribute('aria-pressed', 'false'));
-    grid.hidden = plot.hidden = true;
-    q('.ledger').hidden = false;
-  };
-  buttons.forEach(
-    (b) =>
-      (b.onclick = () => {
-        const wasTable = heat.classList.contains('is-table');
-        heat.classList.remove('is-table');
-        q('.ledger').hidden = true;
-        table.setAttribute('aria-pressed', 'false');
-        grid.hidden = weekly;
-        plot.hidden = !weekly;
-        switchPlot(b.dataset.mode === 'ridge', !wasTable);
-        b.setAttribute('aria-pressed', 'true');
-        fitMonths();
-      }),
-  );
+  for (const button of buttons) button.onclick = () => switchPlot(button.dataset.mode === 'ridge');
   q('.plot-mode').hidden = false;
   if (summitMotion.matches) switchPlot(true, false);
   async function updateCalendar() {
@@ -1311,9 +1240,8 @@ function setupPlot() {
         return;
       const date = days[weekly && weekPicked ? weeks[at].start : chosen].date;
       reset();
-      calendar = next;
-      days = next.days;
-      offset = new Date(next.from).getUTCDay();
+      calendar = contributionYear(next);
+      ({ days, offset } = calendar);
       chosen =
         active || (weekly && weekPicked)
           ? Math.max(
@@ -1323,7 +1251,6 @@ function setupPlot() {
           : days.length - 1;
       renderCalendar();
       refreshRidge();
-      fitMonths();
       if (weekly) {
         describe(q('#earlier'), 'Previous week');
         describe(q('#later'), 'Next week');
@@ -1407,29 +1334,3 @@ initChapters();
 locationPage(true);
 signIndex();
 holdSpace();
-function fitMonths() {
-  const months = q('.months');
-  if (!months.offsetWidth) return;
-  const labels = [...months.children];
-  const rects = labels.map((node) => node.getBoundingClientRect());
-  const minClear = 6;
-  const fits = (step) => {
-    let edge = -Infinity;
-    for (let i = 0; i < labels.length; i++) {
-      if (i % step && i !== labels.length - 1) continue;
-      if (rects[i].left < edge + minClear) return false;
-      edge = rects[i].left + labels[i].scrollWidth;
-    }
-    return true;
-  };
-  const step =
-    (months.offsetWidth < 460 ? [2, 3, 4, 6, 12] : [1, 2, 3, 4, 6, 12]).find(fits) || labels.length;
-  labels.forEach(
-    (item, i) =>
-      (item.style.visibility = !i || !(i % step) || i === labels.length - 1 ? 'visible' : 'hidden'),
-  );
-}
-const monthWatch = new ResizeObserver(fitMonths);
-monthWatch.observe(q('.months'));
-all('.months span').forEach((el) => monthWatch.observe(el));
-document.fonts.ready.then(fitMonths);

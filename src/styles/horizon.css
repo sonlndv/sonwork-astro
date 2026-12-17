@@ -75,8 +75,8 @@ h2{letter-spacing:-.033em;font-size:1.47rem;line-height:1.26}
 .key i{width:10px;height:10px;border-radius:2px}
 .key i:first-child{margin-left:3px}.key i:last-child{margin-right:3px}
 .stats,.months{font-size:12px;color:var(--minor);font-variant-numeric:tabular-nums}
-.months,.days{display:grid;grid-template-columns:repeat(53,minmax(0,1fr));gap:clamp(1px,.2vw,3px)}
-.months{margin:10px 0 5px;line-height:1.4}
+.days{display:grid;grid-template-columns:repeat(var(--weeks),minmax(0,1fr));gap:clamp(1px,.2vw,3px)}
+.months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));margin:10px 0 5px;line-height:1.4}
 .months span{white-space:nowrap}
 .months span:last-child{justify-self:end}
 .days{grid-template-rows:repeat(7,1fr);grid-auto-flow:column;cursor:crosshair;touch-action:pan-y}
@@ -97,7 +97,6 @@ h2{letter-spacing:-.033em;font-size:1.47rem;line-height:1.26}
 .heat-head a{font-size:13px}
 .months{margin:2px 0 5px;font-size:12px}
 .months,.days{gap:1.5px}
-.months span:nth-child(even){visibility:hidden}
 .days i{border-radius:1px}
 .stats{margin-top:3px;gap:0;min-height:44px}
 .heat .step{display:flex;align-items:center;justify-content:center;width:44px;height:44px;color:var(--minor)}
@@ -716,7 +715,7 @@ body[data-home] .activity .heat .heat-head h2#total{position:static;clip-path:no
 body[data-home] .activity .heat .heat-head #gh{display:none}
 body[data-home] .activity .plot-mode{position:static;display:flex;gap:22px;flex-wrap:nowrap;max-width:none}
 body[data-home] .activity .plot-mode button{font:490 15px var(--face);gap:5px;min-width:0;min-height:44px}
-.tabular svg,.format svg{fill:none;stroke:currentColor;stroke-width:1.4;stroke-linejoin:round}
+.format svg{fill:none;stroke:currentColor;stroke-width:1.4;stroke-linejoin:round}
 body[data-home] .activity .heat .months{margin:9px 0 8px;font:440 13px var(--face);letter-spacing:.015em;pointer-events:none}
 body[data-home] .activity .heat .stats{gap:0;min-height:40px;grid-column:1/-1;justify-content:start;margin:0}
 [data-home] .activity .heat .stats .day-label{font:450 15px var(--face);letter-spacing:0;font-variant-numeric:tabular-nums;margin:0}
@@ -731,7 +730,6 @@ body[data-home] .activity .heat .step{min-width:44px;height:44px}
 body[data-home] .activity .heat .step:last-child{margin-right:-12px}
 body[data-home] .activity .heat .stats .day-label{font-size:15px;color:var(--text)}
 body[data-home] .activity .heat .stats .day-label:before{content:none}
-body[data-home] .activity .heat.is-table .ledger{grid-row:2}
 [data-home] .activity .heat .months span{font-variant-numeric:tabular-nums}
 [data-home] .activity .plot-mode svg{display:none}
 [data-home] .weekly .graph :is(.gridline,.pin){display:none}
@@ -739,14 +737,6 @@ body[data-home] .activity .heat.is-table .ledger{grid-row:2}
 [data-home] .weekly .graph .area{opacity:.32}
 [data-home] .weekly .graph .cursor{stroke:var(--accent);opacity:.6;stroke-dasharray:1 3;stroke-width:.9;vector-effect:non-scaling-stroke}
 [data-home] .activity .plot-mode button[aria-pressed=true]{font-weight:650}
-[data-home] .heat.is-table :is(.stats,.months){display:none}
-.ledger{grid-column:1/-1;width:100%;border-collapse:collapse;color:var(--text);font:450 16px var(--face);font-variant-numeric:tabular-nums}
-.ledger th,.ledger td{text-align:right;border-bottom:1px solid var(--hair);font-weight:inherit;padding:8px 0}
-.ledger th:first-child{text-align:left}
-.ledger thead{color:var(--minor);font-size:.9em}
-.ledger td:last-child{width:57%;position:relative;color:var(--title)}
-.ledger td span{position:absolute;inset:calc(50% - 3px) 62px auto 28px;height:6px;transform:scaleX(var(--ratio));transform-origin:left;background:repeating-linear-gradient(90deg,var(--accent) 0 1px,transparent 1px 3px)}
-.ledger tbody tr:hover{background:color-mix(in srgb,var(--accent) 6%,transparent)}
 .project:before,body.list-index #library .post:before{content:attr(data-item);font:480 15px/1.3 var(--face);font-variant-numeric:tabular-nums;letter-spacing:.035em;color:var(--minor);margin-top:8px}
 .project:hover:before,body.list-index #library .post:hover:before{color:var(--accent)}
 body[data-home] #cv .role{padding-bottom:28px}
@@ -778,9 +768,6 @@ body[data-home] #cv .role .where-work{font-size:clamp(16px,1.25vw,18px)}
 @media(max-width:600px){
  [data-home] .activity .plot-mode svg{display:none}
  body[data-home] .activity .heat .stats .key{display:none}
- body[data-home] .ledger{font-size:14px}
- .ledger td:last-child{width:44%}
- .ledger td span{left:16px;right:45px}
  body[data-home] .activity .heat .heat-head h2#total{font-size:clamp(14px,4.06vw,17px)}
  body[data-home] .activity .plot-mode{gap:14px}
  body[data-home] .activity .heat .days{gap:1.5px}
@@ -803,9 +790,6 @@ body[data-home] #cv .role .where-work{font-size:clamp(16px,1.25vw,18px)}
  .onward:hover svg{transform:translateX(5px)}
 }
 [data-home] .activity .heat .months span{justify-self:center}
-[data-home] .activity .heat .months span:first-child,[data-home] .activity .heat .months span:last-child{letter-spacing:0}
-[data-home] .activity .heat .months span:first-child{justify-self:start}
-[data-home] .activity .heat .months span:last-child{justify-self:end}
 [data-home] .activity .heat .months span:nth-child(odd){color:color-mix(in srgb,var(--text) 84%,var(--bg))}
 @media(max-width:375px){
  body[data-home] .activity .heat .stats .day-label{font-size:13px}

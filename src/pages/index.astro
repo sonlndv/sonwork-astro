@@ -2,10 +2,11 @@
 import { render } from 'astro:content';
 import { formatDate } from '../lib/content';
 import { getLogicalNotes, getSeries } from '../lib/series';
-import { calendarLayout } from '../lib/contribution-calendar.mjs';
+import { validateCalendar } from '../lib/contribution-calendar.mjs';
+import { contributionYear } from '../lib/horizon-year';
 import { terrainPreview } from '../lib/horizon-layers.js';
 import printWorkerUrl from '../lib/horizon-prints.worker.js?worker&url';
-import calendar from '../data/horizon-calendar.json';
+import snapshot from '../data/horizon-calendar.json';
 import '../styles/horizon.css';
 
 const parents = (await getSeries()).filter((series) => !series.data.draft);
@@ -27,7 +28,9 @@ const notes = await Promise.all(
       Content: (await render(note)).Content,
     })),
 );
-const { days, offset, months } = calendarLayout(calendar);
+const calendar = contributionYear(validateCalendar(snapshot));
+const { days, offset, columns } = calendar;
+const months = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 const rules = JSON.stringify({ prefetch: [{ where: { href_matches: '/*' }, eagerness: 'moderate' }] });
 const description =
   'I studied finance, worked in venture capital, and now help run a trading business. These are the tools, games and essays I’ve made along the way.';
@@ -216,14 +219,11 @@ const description =
               </svg>
               Grid
             </button>
-            <button class="tabular" aria-pressed="false">Table</button>
           </div>
           <div class="months" aria-hidden="true">
-            {months.map(({ label, column }) => (
-              <span style={'grid-column:' + column}>{label}</span>
-            ))}
+            {months.map((label) => <span>{label}</span>)}
           </div>
-          <div class="days" aria-hidden="true">
+          <div class="days" aria-hidden="true" style={`--weeks:${columns}`}>
             {days.map((day, index) => (
               <i
                 aria-hidden="true"
@@ -236,7 +236,7 @@ const description =
             <table class="calendar-fallback">
               <caption>Public GitHub contributions by UTC date</caption>
               <tbody>
-                {days.map((day) => (
+                {snapshot.days.map((day) => (
                   <tr>
                     <th scope="row">{day.date}</th>
                     <td>{day.count}</td>
@@ -253,7 +253,7 @@ const description =
             aria-label="Weekly GitHub contributions, square-root scale"
             aria-valuemin="1"
             aria-valuenow="1"
-            aria-valuemax="53"
+            aria-valuemax={Math.ceil((days.length + offset) / 7)}
           >
             <svg class="graph" viewBox="0 0 636 112" preserveAspectRatio="none" aria-hidden="true"></svg>
           </div>
@@ -279,7 +279,6 @@ const description =
               </svg>
             </button>
           </div>
-          <table class="ledger" hidden></table>
         </section>
       </div>
       <div id="content">
