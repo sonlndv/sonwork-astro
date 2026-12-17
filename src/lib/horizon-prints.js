@@ -52,7 +52,7 @@ export function halftone(c, base, dot, pitch = 3.2) {
 }
 export function shoreInk(light) {
   return light
-    ? ['#fff', '#d7e4ef', '#a1bbd3', '#6789ac', '#375e86', '#203f62', '#0c2949']
+    ? ['#e1ecf7', '#c2d6e8', '#90afcc', '#597ea3', '#375e86', '#203f62', '#0c2949']
     : ['#000', '#0c141d', '#202e40', '#42566c', '#7891ab', '#b9d2e9', '#e7f5ff'];
 }
 export function cutFace(c, points, paper, grain, pitch) {
@@ -66,9 +66,9 @@ function canvas(width, height) {
   surface.height = height;
   return surface;
 }
-export function createPrints({ width: w, shore, depth, light }, plates) {
+export function createPrints({ width: w, shore, depth, light, quick = false }, plates) {
   function spruce(c, x, y, h, id, rim) {
-    const [black] = inks(light);
+    const black = light ? '#7598b6' : '#000';
     c.save();
     c.translate(x, y - h);
     c.scale(h, h);
@@ -156,7 +156,7 @@ export function createPrints({ width: w, shore, depth, light }, plates) {
       for (let x = a; x < b; x += 1.5) edgeLine.push([x, ridge(x)]);
       edgeLine.push([b, height]);
       cutFace(c, edgeLine, ink[0], ink[2], 4.7);
-      for (let j = 0; j < 130; j++) {
+      for (let j = 0; j < (quick ? 46 : 130); j++) {
         const x = blend(a, b, speck(j + side * 300));
         const v = ((edge - x) * towards) / unit;
         const size = curve((v + (side ? 35 : 46)) / 78);
@@ -165,7 +165,7 @@ export function createPrints({ width: w, shore, depth, light }, plates) {
           depth * (0.025 + size * (0.038 + 0.189 * speck(j + 23) ** 2)) * (0.72 + 0.28 * curve((v - 6) / 29));
         spruce(c, x, ridge(x) + unit * 1.65, tall, j + side * 271, j % 7 === 0 ? ink[4] : ink[3]);
       }
-      for (let j = 0; j < 230; j++) {
+      for (let j = 0; j < (quick ? 77 : 230); j++) {
         const f = speck(j + 712);
         const x = blend(a, b, speck(j + 172));
         const y = blend(ridge(x), height, f);
@@ -183,13 +183,14 @@ export function createPrints({ width: w, shore, depth, light }, plates) {
     return plate;
   }
   function disc() {
-    const n = 480;
+    const n = quick ? 240 : 480;
     const img = canvas(n, n);
     const pen = img.getContext('2d'),
       dots = pen.createImageData(n, n),
       data = dots.data;
-    const pale = light ? [17, 53, 104] : [170, 215, 255];
-    const deep = light ? [245, 249, 255] : [34, 86, 154];
+    const wave = Float64Array.from({ length: 28 }, (_, i) => Math.cos(((i - 14) * Math.PI) / 7));
+    const pale = light ? [47, 88, 136] : [206, 237, 255];
+    const deep = light ? [219, 236, 251] : [44, 103, 157];
     for (let j = 0; j < n; j++)
       for (let i = 0; i < n; i++) {
         const x = ((i + 0.5) / n) * 2 - 1,
@@ -197,9 +198,17 @@ export function createPrints({ width: w, shore, depth, light }, plates) {
           r = x * x + y * y;
         if (r > 1) continue;
         const p = (i + j * n) * 4;
-        const m = (Math.cos(((i + j) * Math.PI) / 7) + Math.cos(((j - i) * Math.PI) / 7)) * 0.25 + 0.5;
+        const m =
+          (quick
+            ? wave[(2 * (i + j) + 1) % 14] + wave[(2 * (j - i) + 490) % 14]
+            : wave[(i + j) % 14] + wave[(j - i + 490) % 14]) *
+            0.25 +
+          0.5;
         const z = (y + 1) * 0.5;
-        let v = 0.99 - 0.52 * z - 0.24 * z * z + 0.035 * x;
+        let v = 0.984 - 0.47 * z - 0.224 * z * z + 0.033 * x;
+        v +=
+          0.034 * Math.sin(x * 6 + y * 2) * Math.cos(y * 5 - x * 3) +
+          0.012 * Math.sin(y * 16 + x * 8) * Math.sin(x * 11 - y * 7);
         v = 0.53 * v + 0.47 * clamp01((v - m) * 10 + 0.5);
         if (r > 0.963) v += 0.11;
         for (let k = 0; k < 3; k++) data[p + k] = Math.round(deep[k] + (pale[k] - deep[k]) * clamp01(v));
@@ -210,30 +219,34 @@ export function createPrints({ width: w, shore, depth, light }, plates) {
   }
   function mountainPrint() {
     const height = depth * 0.46;
-    const stock = canvas(w, shore);
+    const top = Math.floor(shore - height),
+      band = Math.floor(shore) - top,
+      stock = canvas(w, band);
     const ink = stock.getContext('2d', { willReadFrequently: true });
     plates.forEach((layer, i) => {
       const width = Math.max(w * (1.17 + 0.075 * i), height * 3.91);
       const offset = 0.24 + 0.062 * i;
       ink.globalAlpha = (i === 0 ? 0.87 : 1) * 0.88;
-      ink.drawImage(layer, -(width - w) * offset, shore - height, width, height);
+      ink.drawImage(layer, -(width - w) * offset, shore - height - top, width, height);
     });
     const ridgePrint = canvas(w, shore);
     const c = ridgePrint.getContext('2d', { willReadFrequently: true });
     for (let x = 0; x < w; x++) {
       const distance = Math.abs(x - w * 0.5) / Math.max(Math.min(w * 0.187, depth * 0.242) * 1.55, w * 0.19);
       const drop = depth * 0.158 * (1 - curve(distance));
-      c.drawImage(stock, x, 0, 1, shore, x, drop, 1, shore);
+      c.drawImage(stock, x, 0, 1, band, x, top + drop, 1, band);
     }
-    const top = Math.floor(shore - height);
+
     const image = c.getImageData(0, top, w, ridgePrint.height - top);
     const pixels = image.data;
+    const tintLevels = Float32Array.from({ length: w }, (_, x) => Math.exp(-(((x / w - 0.5) * 4.1) ** 2)));
     for (let k = 0; k < pixels.length; k += 4) {
       const level = pixels[k] / 255;
-      const tint = level * (0.85 + 0.15 * level);
-      pixels[k] = light ? 255 - 209 * tint : 219 * tint;
-      pixels[k + 1] = light ? 255 - 173 * tint : 237 * tint;
-      pixels[k + 2] = light ? 255 - 139 * tint : 252 * tint;
+      const center = tintLevels[(k / 4) % w];
+      const tint = level * (0.85 + 0.15 * level) * (light ? 1.09 : 0.88 + 0.14 * center);
+      pixels[k] = light ? 243 - 209 * tint : 180 * tint + 9 * center;
+      pixels[k + 1] = light ? 249 - 173 * tint : 232 * tint + 19 * center;
+      pixels[k + 2] = light ? 255 - 139 * tint : 255 * tint + 33 * center;
     }
     c.putImageData(image, 0, top);
     return ridgePrint;

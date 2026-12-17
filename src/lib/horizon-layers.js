@@ -31,7 +31,8 @@ export async function loadTerrain(apply) {
   const full = Promise.all(originals.map((image, i) => decode(image, terrainLayers[i].fallback)));
   const preview = Promise.all(terrainPreview.map((src) => decode(loadLayer(src))));
   const first = await Promise.any([full, preview]);
-  if (first[0] !== originals[0] && !originals.every((image) => image.complete && image.naturalWidth)) {
+  if (first[0] !== originals[0]) {
+    first.quick = true;
     await apply(first);
   }
   const detail = await full;

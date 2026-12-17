@@ -207,49 +207,65 @@ function traceRow(row, back = false, delay = 0) {
       { transform: 'scaleX(1)', opacity: 0 },
     ],
     {
-      duration: back ? 670 : 630,
+      duration: back ? 510 : 435,
       delay,
       easing: 'cubic-bezier(.22,.69,.23,1)',
     },
   );
 }
 function signIndex() {
-  if (current !== null || !projectMotion?.matches) return;
-  const path = q('.wordmark path');
-  path.setAttribute('pathLength', '1');
-  playInk(
-    path,
-    [
-      { strokeDasharray: '1', strokeDashoffset: '.98' },
-      { strokeDasharray: '1', strokeDashoffset: '0' },
-    ],
-    { duration: 760, easing: 'cubic-bezier(.35,0,.22,1)' },
-  );
   if (!('IntersectionObserver' in window)) return;
-  const rows = all('.project');
-  const entry = new IntersectionObserver(
+  const seen = new WeakSet();
+  const observer = new IntersectionObserver(
     (entries) => {
-      let n = 0;
-      for (const { target, isIntersecting } of entries) {
-        if (!isIntersecting || current !== null) continue;
-        entry.unobserve(target);
-        const delay = n++ * 65;
-        traceRow(target, false, delay);
-        playInk(
-          target.querySelector('.project-title>svg'),
-          [
-            { opacity: 0.2, translate: '-7px 0' },
-            { opacity: 1, translate: '0px 0' },
-          ],
-          { duration: 420, delay, easing: 'cubic-bezier(.22,.8,.24,1)' },
-        );
+      for (const { target: row, isIntersecting, boundingClientRect: box } of entries) {
+        if (
+          !isIntersecting ||
+          current !== null ||
+          journey ||
+          !summitMotion.matches ||
+          seen.has(row) ||
+          box.top < ledge()
+        )
+          continue;
+        seen.add(row);
+        if (row.classList.contains('project')) traceRow(row);
+        else if (row.classList.contains('wordmark')) {
+          const line = row.querySelector('path');
+          line.setAttribute('pathLength', '1');
+          playInk(
+            line,
+            [
+              { strokeDasharray: '1', strokeDashoffset: '.99' },
+              { strokeDasharray: '1', strokeDashoffset: '0' },
+            ],
+            { duration: 560, easing: 'ease-out' },
+          );
+        } else if (row.classList.contains('weekly')) {
+          const pen = row.querySelector('.trace');
+          if (pen && !row.hidden) {
+            pen.setAttribute('pathLength', '1');
+            playInk(
+              pen,
+              [
+                { strokeDasharray: '1', strokeDashoffset: '.998' },
+                { strokeDasharray: '1', strokeDashoffset: '0' },
+              ],
+              { duration: 570, easing: 'cubic-bezier(.22,.66,.32,1)' },
+            );
+            playInk(row.querySelector('.area'), [{ opacity: 0 }, { opacity: 0.38 }], {
+              duration: 400,
+              delay: 100,
+              fill: 'backwards',
+            });
+          }
+        }
       }
     },
-    { threshold: 0.35 },
+    { threshold: 0.19 },
   );
-  rows.forEach((row) => entry.observe(row));
+  for (const el of all('.project,.wordmark,.weekly')) observer.observe(el);
 }
-
 function carryTitle(from, el, opening) {
   const to = titleBox(el);
   if (!from || !to) return;
@@ -275,6 +291,7 @@ function carryTitle(from, el, opening) {
     );
   }
 }
+let originView = 'cv';
 function route(i, initial = false) {
   const prev = current;
   if (i === prev) return;
@@ -287,6 +304,15 @@ function route(i, initial = false) {
   settleInk();
   cancelPlot();
   if (prev === null) {
+    originView = initial
+      ? i >= 4
+        ? 'writing'
+        : 'cv'
+      : document.body.classList.contains('shelf-page')
+        ? shelfView
+        : document.body.classList.contains('library-preview')
+          ? 'library'
+          : 'cv';
     originY = initial ? null : scrollY;
     returnRow = initial ? null : q('[data-page="' + i + '"]');
   }
@@ -308,7 +334,7 @@ function route(i, initial = false) {
   q('.read').hidden = i === null;
   if (i === null) {
     q('.reader-meter').hidden = true;
-    destination(location.hash.slice(1));
+    destination(window === top ? location.hash.slice(1) : originView);
     const row = returnRow || q(`[data-page="${prev}"]`);
     returnRow = null;
     selectSection(Number(row?.dataset.page) >= 4 ? 'library' : 'built', false);
@@ -316,7 +342,13 @@ function route(i, initial = false) {
     if (originY === null && row) row.scrollIntoView({ block: 'center' });
     else window.scrollTo(0, originY);
     restorePlot();
-    if (row) safeReturn(row);
+    if (row) {
+      safeReturn(row);
+      if (!closing)
+        playInk(row.querySelector('.post-title'), [{ color: 'var(--accent)' }, { color: 'var(--title)' }], {
+          duration: 550,
+        });
+    }
     if (closing && row && row.classList.contains('project')) {
       if (row.dataset.page === String(prev)) carryTitle(from, row.querySelector('.project-name'), false);
       if (!initial) traceRow(row, true, 100);
@@ -327,6 +359,8 @@ function route(i, initial = false) {
     window.scrollTo(0, 0);
     q('.read h2').focus({ preventScroll: true });
     positionIndex();
+    if (!opening && prev === null && !initial)
+      playInk(q('.read .story'), { opacity: [0.55, 1] }, { duration: 190, easing: 'ease-out' });
     if (opening) carryTitle(from, q('.read .project-name'), true);
   }
 }
@@ -389,18 +423,73 @@ q('#earlier').innerHTML = q('#later').innerHTML = icon('left');
 try {
   light = localStorage.getItem('theme') === 'light';
 } catch {}
-q('#theme').onclick = () => {
+function transitionScene(change) {
+  if (!summitMotion.matches || !document.startViewTransition) return change();
+  const transition = document.startViewTransition(() => {
+    const painted = new Promise((resolve) => {
+      const done = () => {
+        clearTimeout(timer);
+        document.removeEventListener('ink-ready', done);
+        resolve();
+      };
+      const timer = setTimeout(done, 300);
+      document.addEventListener('ink-ready', done);
+    });
+    change();
+    return painted;
+  });
+  transition.ready.catch(() => {});
+  return transition.finished;
+}
+q('#theme').onclick = async () => {
+  if (document.body.hasAttribute('data-flipping')) return;
   light = !light;
-  themeUI();
   try {
     localStorage.setItem('theme', light ? 'light' : 'dark');
   } catch {}
+  document.body.setAttribute('data-flipping', '');
+  try {
+    await transitionScene(themeUI);
+  } finally {
+    document.body.removeAttribute('data-flipping');
+  }
 };
-q('#top').onclick = () => {
+let returning = 0;
+function cancelHome() {
+  cancelAnimationFrame(returning);
+  returning = 0;
+}
+function returnHome() {
   stopJump();
-  window.scrollTo(0, 0);
-  q('#theme').focus({ preventScroll: true });
-};
+  cancelHome();
+  const from = scrollY,
+    start = performance.now();
+  const shelf = document.body.classList.contains('shelf-page');
+  if (!shelf && window === top)
+    try {
+      history.replaceState(null, '', '#cv');
+    } catch {}
+  const finish = () => {
+    scrollTo(0, 0);
+    q('.destinations a' + (shelf ? '[data-dest=about]' : '[data-dest=writing]')).focus({
+      preventScroll: true,
+    });
+    positionIndex();
+    returning = 0;
+  };
+  const frame = (t) => {
+    const u = Math.max(0, (t - start) / Math.min(850, 290 + Math.sqrt(from) * 12));
+    if (u >= 1 || !summitMotion.matches) {
+      finish();
+      return;
+    }
+    scrollTo(0, from * (1 - u) ** 3 * (1 + 2.6 * u));
+    returning = requestAnimationFrame(frame);
+  };
+  if (summitMotion.matches && from > 36) returning = requestAnimationFrame(frame);
+  else finish();
+}
+q('#top').onclick = returnHome;
 let timer;
 q('#copy').onclick = async () => {
   const status = q('#copyStatus');
@@ -466,9 +555,7 @@ function destination(key) {
 }
 
 for (const link of all('[data-dest]')) {
-  link.onclick = (e) => {
-    if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
-    e.preventDefault();
+  const openView = () => {
     const writing = link.dataset.dest === 'writing';
     const key = writing ? shelfView : 'cv';
     const changed = writing !== document.body.classList.contains('shelf-page');
@@ -480,7 +567,14 @@ for (const link of all('[data-dest]')) {
     if (location.hash !== '#' + key) history.pushState(null, '', '#' + key);
     destination(key);
     scrollTo({ top: changed ? (writing ? shelfY : aboutY) : 0, behavior: 'instant' });
-    writingTab.focus({ preventScroll: true });
+    const target = writing ? q('.mast [data-dest=about]') : writingTab;
+    target.focus({ preventScroll: true });
+    positionIndex();
+  };
+  link.onclick = (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+    e.preventDefault();
+    transitionScene(openView);
   };
 }
 q('.destinations').onkeydown = (e) => {
@@ -582,13 +676,11 @@ for (const title of all('.post-title')) {
 }
 q('.wordmark').onclick = (e) => {
   e.preventDefault();
-  if (window === window.top && location.hash !== '#cv') history.pushState(null, '', '#cv');
-  route(null);
-  destination('cv');
-  scrollTo(0, 0);
-  stopJump();
-  selectSection('built', false);
-  writingTab.focus({ preventScroll: true });
+  if (document.body.classList.contains('shelf-page')) {
+    destination('cv');
+    scrollTo(0, 0);
+  }
+  returnHome();
 };
 let returnRow = null,
   indexFrame = 0;
@@ -642,7 +734,7 @@ function finishReader(i) {
         { duration: 230, easing: 'ease-out' },
       );
   };
-  if (i >= 4 || i === 0) end.append(panel.querySelector('.back').cloneNode(true));
+  end.append(panel.querySelector('.back').cloneNode(true));
   end.append(nextLink);
   panel.append(end);
   q('.reader-meter').hidden = i < 4;
@@ -665,6 +757,7 @@ function lockedDepth() {
 
 function followScroll() {
   if (current !== null) return;
+  mast.style.setProperty('--cap', curve(scrollY / 95));
   if (document.body.classList.contains('shelf-page')) {
     lake.compose(1);
     return;
@@ -677,11 +770,21 @@ function followScroll() {
   const compact = Math.min(full, lockedDepth());
   const still = !summitMotion.matches;
   const distance = Math.max(0, bar - start);
-  const trim = full - compact;
+  const shortening = still
+    ? 0
+    : Math.max(0, Math.min(full - compact, full * 0.17, full + start + scrollY - height + 10));
+  const trim = full - compact - shortening;
+  stage.style.setProperty('--shorten', Math.floor(shortening) + 'px');
   const easeOut = (length) =>
     length === 0 ? 0 : still ? length : length * (1 - Math.max(0, 1 - distance / (2.32 * length)) ** 2.32);
-  const depth = Math.round(full - easeOut(trim));
+  const depth = Math.round(full - shortening - easeOut(trim));
   const work = q('#experience').getBoundingClientRect().top;
+  const studio = q('#built').getBoundingClientRect().top;
+  const shoreY = bar + compact;
+  const evening = curve((height - studio) / Math.max(1, height - shoreY));
+  const homecoming = curve(
+    (height - q('#library').getBoundingClientRect().top) / Math.max(65, height * 0.27),
+  );
   const near = curve((distance - trim * 0.55) / Math.max(145, trim * 0.47 + Math.min(175, height * 0.22)));
   stage.style.setProperty('--depth', depth + 'px');
   const crop = lakeTrim(full, compact);
@@ -695,7 +798,9 @@ function followScroll() {
   );
   root.setProperty('--after-water', compact + 'px');
   root.setProperty('--water-safe', bar + compact + 18 + 'px');
-  lake.compose(still ? 1 : near, {
+  lake.compose(still ? 1 : evening, {
+    evening,
+    homecoming,
     depth,
     lift,
     y: scrollY,
@@ -767,7 +872,7 @@ function updateChapter(y, limit) {
   if (y >= limit - 2 && limit > 2) idx = 2;
   const key = journey?.key || sections[idx];
   if (activePart !== key) {
-    selectSection(key, true);
+    selectSection(key, false);
   } else indicate(key);
 }
 function selectSection(key, animate) {
@@ -783,12 +888,12 @@ function selectSection(key, animate) {
   floatInk(
     heading,
     [
-      { color: 'var(--accent)', translate: '0 5px' },
+      { color: 'var(--accent)', translate: '0 2px' },
       { color: 'var(--title)', translate: '0 0' },
     ],
     {
-      duration: 680,
-      delay: journey ? Math.max(0, journey.ms - 310) : 0,
+      duration: 415,
+      delay: journey ? Math.max(0, journey.ms - 130) : 0,
       easing: 'cubic-bezier(.22,.64,.28,1)',
     },
   );
@@ -812,6 +917,9 @@ function finishJump() {
   const { key } = journey;
   stopJump();
   scrollTo({ top: chapterY(key), behavior: 'instant' });
+  const heading = stops[sections.indexOf(key)].querySelector('h2');
+  heading.focus({ preventScroll: true });
+  if (key === 'built') traceRow(q('#cv .project'));
   positionIndex();
 }
 function goChapter(key, animated = true) {
@@ -819,11 +927,11 @@ function goChapter(key, animated = true) {
   if (window === top && location.hash !== '#' + key) history.replaceState(null, '', '#' + key);
   const head = stops[sections.indexOf(key)].querySelector('h2');
   head.tabIndex = -1;
-  if (!document.activeElement.closest('.index-links')) head.focus({ preventScroll: true });
+
   const from = scrollY,
     delta = chapterY(key) - from,
     start = performance.now(),
-    ms = Math.min(1020, 475 + Math.abs(delta) * 0.298);
+    ms = Math.min(760, 275 + Math.sqrt(Math.abs(delta)) * 11);
   journey = { key, id: 0, ms };
   selectSection(key, animated);
   if (!animated || !summitMotion.matches || Math.abs(delta) < 3) {
@@ -837,7 +945,7 @@ function goChapter(key, animated = true) {
       finishJump();
       return;
     }
-    const ease = f * f * f * (10 - 15 * f + 6 * f * f);
+    const ease = 1 - (1 - f) ** 3 * (1 + 2.6 * f);
     scrollTo({
       top: from + delta * ease,
       behavior: 'instant',
@@ -873,7 +981,7 @@ function initChapters() {
         if (boundingClientRect.top < innerHeight / 2) continue;
         playInk(
           target,
-          { opacity: [0.44, 1], translate: ['0 12px', '0 0'] },
+          { opacity: [0.94, 1] },
           {
             duration: 240,
             easing: 'ease-out',
@@ -887,6 +995,7 @@ function initChapters() {
     if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) return;
     e.preventDefault();
     const i = sections.indexOf(e.target.dataset.go);
+    e.stopPropagation();
     const step = e.key === 'Home' ? 0 : e.key === 'End' ? 2 : (i + (e.key === 'ArrowLeft' ? 2 : 1)) % 3;
     const dest = q('[data-go="' + sections[step] + '"]');
     dest.focus({ preventScroll: true });
@@ -895,7 +1004,9 @@ function initChapters() {
   for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown'])
     window.addEventListener(
       type,
-      () => {
+      (event) => {
+        if (event.defaultPrevented) return;
+        cancelHome();
         if (journey) {
           stopJump();
           positionIndex();
@@ -949,6 +1060,7 @@ function startSummit() {
   }
   for (const a of all('[data-go],[data-section]'))
     a.onclick = (e) => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
       jumpSection(a.dataset.go || a.dataset.section);
     };
@@ -1009,6 +1121,7 @@ function setupPlot() {
   refreshRidge();
   function frameOfWeek(i) {
     const [previewX, previewY] = pts[i];
+    plot.toggleAttribute('data-viewing', true);
     pin.setAttribute('cx', previewX);
     pin.setAttribute('cy', previewY);
     guide.setAttribute('d', 'M' + previewX + ' 0V108');
@@ -1026,6 +1139,7 @@ function setupPlot() {
     at = Math.min(weeks.length - 1, Math.max(i, 0));
     const desc = frameOfWeek(at);
     if (!weekPicked) {
+      plot.removeAttribute('data-viewing');
       guide.removeAttribute('d');
       showCount(null);
     }
@@ -1188,7 +1302,7 @@ function setupPlot() {
     const ease = (t) => t * t * (3 - 2 * t);
     function ink(t) {
       if (!fxLayer.isConnected || current !== null) return;
-      const f = Math.min(1, Math.max(0, (t - start) / 560));
+      const f = Math.min(1, Math.max(0, (t - start) / 435));
       ctx.clearRect(0, 0, box.width, box.height);
       ctx.fillStyle = color;
       for (let j = 0; j < days.length; j++) {
@@ -1208,8 +1322,8 @@ function setupPlot() {
     }
     ink(start);
     const anim = playInk(dst, [{ opacity: 0 }, { opacity: 1 }], {
-      duration: 265,
-      delay: 260,
+      duration: 205,
+      delay: 175,
       fill: 'backwards',
       easing: 'ease-out',
     });
@@ -1261,7 +1375,10 @@ function setupPlot() {
     }
   }
   const interval = 15 * 60 * 1000;
-  let timer, due = 0, busy = false, retryDelay = 1500;
+  let timer,
+    due = 0,
+    busy = false,
+    retryDelay = 1500;
   async function refresh() {
     clearTimeout(timer);
     if (document.hidden || busy) return;

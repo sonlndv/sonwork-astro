@@ -1,3 +1,5 @@
+import { skyPlate } from './horizon-sky.js';
+import { moonSize, moonCuts, valley, glints } from './horizon-moon.js';
 import { createWaterline } from './horizon-waterline.js';
 import { loadTerrain } from './horizon-layers.js';
 import printWorkerUrl from './horizon-prints.worker.js?worker&url';
@@ -152,7 +154,8 @@ export function createLake(frame, summitMotion, lockedDepth) {
       if (intensity > 0) {
         c.save();
         c.globalAlpha = intensity;
-        c.shadowColor = ink[5];
+        if (!light) ink[6] = '#fff1ce';
+        c.shadowColor = light ? ink[5] : '#f3c783';
         c.shadowBlur = u * 1.25;
         bar(a, b, d, e, 6);
         c.restore();
@@ -283,20 +286,33 @@ export function createLake(frame, summitMotion, lockedDepth) {
     bar(-0.35, -54, 0.7, 4, 4);
     c.restore();
   }
-  let toneDirty = true;
+  let toneDirty = true,
+    descent = 0,
+    lastPort = 0;
   const night = { sky: 0, stars: 0, cross: 0 };
   const push = { prev: 0, amount: 0, energy: 0, distance: 0, rings: [], last: -5000 };
-  function moveWater({ y, top, work, locked, near, still }) {
+  function moveWater({ y, top, work, locked, near, still, evening, homecoming }) {
     const delta = y - push.prev;
     push.prev = y;
     const room = Math.max(1, innerHeight - locked);
     const cross = curve((innerHeight - work) / room);
     const progress = curve(y / Math.max(120, y + top));
-    const sky = still ? 0 : Math.round(120 * (0.33 * progress + 0.5 * near + 0.17 * cross)) / 120;
+    const arc = still
+      ? 0
+      : Math.round(
+          (progress * 0.22 + near * 0.23 + evening * 0.23 + cross * 0.23 + homecoming * 0.09) * 180,
+        ) / 180;
+    if (arc !== descent || lastPort !== homecoming) toneDirty = true;
+    descent = arc;
+    lastPort = still ? 0 : homecoming;
+    const sky = still
+      ? 0
+      : Math.round(120 * (0.19 * progress + 0.31 * near + 0.23 * evening + 0.2 * cross + 0.07 * homecoming)) /
+        120;
     if (sky !== night.sky) toneDirty = true;
     Object.assign(night, {
       sky,
-      stars: still ? 0 : progress * 0.28 + near * 0.49 + cross * 0.23,
+      stars: still ? 0 : progress * 0.12 + near * 0.3 + evening * 0.3 + cross * 0.23 + homecoming * 0.05,
       cross: still ? 0 : cross,
     });
     if (still) {
@@ -310,11 +326,11 @@ export function createLake(frame, summitMotion, lockedDepth) {
   function advanceWater(dt, time) {
     push.energy += (push.amount - push.energy) * (1 - Math.exp(-dt / 105));
     push.amount *= Math.exp(-dt / 194);
-    if (push.distance >= 44 && time - push.last > 490 && push.energy > 0.07) {
+    if (push.distance >= 90 && time - push.last > 890 && push.energy > 0.07) {
       push.rings.push({
         time,
-        from: [cabinX, beaconX, 0.5][Math.floor(time / 490) % 3],
-        strength: Math.min(1, 0.86 + push.energy),
+        from: night.cross > 0.26 ? beaconX : approach > 0.24 ? cabinX : boatX(),
+        strength: Math.min(0.65, 0.33 + push.energy * 0.44),
       });
       push.last = time;
       push.distance = 0;
@@ -334,7 +350,7 @@ export function createLake(frame, summitMotion, lockedDepth) {
       ? ['#f9fcff', '#deedff', '#aecbe8', '#f7fbff']
       : ['#010309', '#081833', '#204371', '#75b1db'];
     for (const [i, offset] of [0, 0.45, 0.79, 1].entries()) sky.addColorStop(offset, colors[i]);
-    c.globalAlpha = night.sky * 0.95;
+    c.globalAlpha = night.sky * 0.95 * curve((-view.lift * dpr) / Math.max(1, shore - depth * 0.72));
     c.fillStyle = sky;
     c.fillRect(0, 0, w, shore);
     c.restore();
@@ -405,12 +421,12 @@ export function createLake(frame, summitMotion, lockedDepth) {
     const u = Math.min(depth / 225, w / 439),
       bx = w * beaconX,
       by = shore - u * 47;
-    c.globalAlpha = night.cross * 0.43;
+    c.globalAlpha = night.cross * (0.32 + 0.08 * Math.cos(t * 1.08));
     const beam = c.createLinearGradient(bx, by, bx - Math.min(w * 0.214, depth * 0.77), by);
     beam.addColorStop(0, color);
     beam.addColorStop(1, light ? '#406e9b00' : '#94caff00');
     const end = bx - Math.min(w * 0.214, depth * 0.77);
-    const slope = by - (bx - end) * (0.08 + 0.036 * Math.sin(t * 0.7));
+    const slope = by - (bx - end) * (0.035 + 0.15 * night.cross + 0.053 * Math.sin(t * 0.74));
     trace(
       c,
       [
@@ -666,6 +682,7 @@ export function createLake(frame, summitMotion, lockedDepth) {
     g = range.getContext('2d', { alpha: false });
   let w = 0,
     h = 0,
+    skyHeight = 0,
     canvasHeight = 0,
     dpr = 1,
     shore = 0,
@@ -718,6 +735,179 @@ export function createLake(frame, summitMotion, lockedDepth) {
     roll += (direction - roll) * pulse;
   }
 
+  const profile = document.querySelector('.profile');
+  let meteors = [],
+    profileVisible = true;
+  function connectSky(point) {
+    let contact = null;
+    const allowed = (e) =>
+      motionAllowed &&
+      ready &&
+      !paused &&
+      !document.body.matches('.shelf-page,.reading,[data-flipping]') &&
+      e.target.closest('.profile,.mast') &&
+      !e.target.closest('button,a,input,textarea,select,[role=button],[contenteditable=true],dialog') &&
+      !e.altKey &&
+      !e.metaKey &&
+      !e.ctrlKey &&
+      !e.shiftKey;
+    document.addEventListener(
+      'pointerdown',
+      (e) => {
+        contact = null;
+        if (!e.isPrimary || e.button !== 0 || !allowed(e)) return;
+        contact = { id: e.pointerId, x: e.clientX, y: e.clientY, top: scrollY, time: e.timeStamp };
+      },
+      { passive: true },
+    );
+    document.addEventListener(
+      'pointermove',
+      (e) => {
+        if (
+          contact &&
+          contact.id === e.pointerId &&
+          Math.hypot(contact.x - e.clientX, contact.y - e.clientY) > 8
+        )
+          contact = null;
+      },
+      { passive: true },
+    );
+    document.addEventListener('pointercancel', () => (contact = null), { passive: true });
+    document.addEventListener(
+      'pointerup',
+      (e) => {
+        const down = contact;
+        contact = null;
+        if (
+          !down ||
+          down.id !== e.pointerId ||
+          Math.abs(scrollY - down.top) > 3 ||
+          e.timeStamp - down.time > 600 ||
+          Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8 ||
+          !allowed(e) ||
+          !window.getSelection()?.isCollapsed
+        )
+          return;
+        const p = point(e);
+        if (p.y >= 0 || (e.clientY < document.querySelector('.mast').offsetHeight && scrollY > 70)) return;
+        summon(p);
+      },
+      { passive: true },
+    );
+  }
+  function launchMeteor(point, kind) {
+    if (!motionAllowed || paused) return;
+    const moon = kind === 'sun',
+      startX = moon ? skyX() : point.x * w;
+    const startY = moon ? skyY() - radius() * 1.12 : point.y;
+    const tight = w / dpr < 650;
+    const dir = moon ? 1 : startX < w * 0.5 ? 1 : -1;
+    const span = Math.min(w * (tight ? 0.52 : 0.307), dpr * 484);
+    const travel = Math.min(span * 0.54, Math.max(0, (shore - startY) * 0.67));
+    const life = tight ? 1200 : 1360;
+    const count = moon ? 5 : 2;
+    const lanes = [];
+    for (let i = 0; i < count; i++) {
+      const sign = moon ? (i % 2 ? -1 : 1) : dir;
+      const offset = moon ? (i - 2) * radius() * 0.22 : 0;
+      const distance = Math.min(
+        span * (moon ? 0.58 + 0.064 * i : i ? 0.71 : 1),
+        Math.max(dpr * 40, (sign > 0 ? w - startX : startX) * 0.91),
+      );
+      const fall = moon ? Math.min(radius() * 0.55, travel * 0.36) : travel * (i ? 0.61 : 1);
+      lanes.push({
+        x: startX + offset,
+        y: startY - (i ? dpr * (moon ? 4 + 4 * i : 9) : 0),
+        dx: sign * distance,
+        dy: fall,
+        delay: i * (moon ? 132 : 174),
+        speed: i && !moon ? 0.85 : 1,
+        scale: i && !moon ? 0.62 : moon ? 0.9 : 1,
+      });
+    }
+    meteors.push({ born: clockT, lanes, life, moon, duration: life + (count - 1) * (moon ? 132 : 174) + 80 });
+    if (meteors.length > 5) meteors.shift();
+    dirty = true;
+    wake();
+  }
+  function drawMeteors(pen) {
+    const hot = light ? '#083e7f' : '#f2fdff',
+      cold = light ? '#1667a2' : '#80caff';
+    pen.save();
+    for (const burst of meteors) {
+      const age = clockT - burst.born;
+      for (const s of burst.lanes) {
+        const f = (age - s.delay) / (burst.life * s.speed);
+        if (f < 0 || f >= 1) continue;
+        const progress = 1 - (1 - f) ** 1.38;
+        const x = s.x + s.dx * progress,
+          y = s.y + s.dy * progress;
+        const path = Math.hypot(s.dx, s.dy);
+        const tail = Math.min(path * progress, dpr * 186 * s.scale, path * 0.52) * (1 - 0.4 * f);
+        const width = dpr * (light ? 1.85 : 1.62) * s.scale;
+        const fade = (0.78 + 0.22 * Math.sin(Math.PI * f)) * (1 - curve((f - 0.52) / 0.48)) * s.scale;
+        pen.save();
+        pen.translate(x, y);
+        pen.rotate(Math.atan2(s.dy, s.dx));
+        if (tail > 0) {
+          const streak = pen.createLinearGradient(0, 0, -tail, 0);
+          streak.addColorStop(0, hot);
+          streak.addColorStop(0.22, cold);
+          streak.addColorStop(0.7, cold + '85');
+          streak.addColorStop(1, cold + '00');
+          pen.fillStyle = streak;
+          for (const [thickness, weight] of [
+            [3.35, 0.108],
+            [1, 0.96],
+          ]) {
+            pen.globalAlpha = weight * fade;
+            pen.beginPath();
+            pen.moveTo(0, -width * thickness * 0.51);
+            pen.lineTo(-tail, 0);
+            pen.lineTo(0, width * thickness * 0.51);
+            pen.closePath();
+            pen.fill();
+          }
+          for (let i = 0; i < 15; i++) {
+            const h = (i + 1) / 16;
+            const sparkY = (speck(i * 17 + 45) - 0.5) * (2 + h * 12) * dpr;
+            pen.fillStyle = i % 3 ? cold : hot;
+            pen.globalAlpha = fade * (1 - h) * (0.43 + 0.35 * Math.sin(i * 24 + f * 16));
+            pen.fillRect(-h * tail, sparkY, (0.8 + 1.9 * speck(i * 7.8)) * dpr, dpr * 0.89);
+          }
+        }
+        pen.restore();
+        const size = dpr * s.scale * (5.6 + 2.1 * Math.sin(Math.PI * f) + 3.8 * (1 - curve(f / 0.23)));
+        const glow = pen.createRadialGradient(x, y, 0, x, y, size * 2.85);
+        glow.addColorStop(0, cold);
+        glow.addColorStop(0.38, cold + '70');
+        glow.addColorStop(1, cold + '00');
+        pen.fillStyle = glow;
+        pen.globalAlpha = fade * (light ? 0.34 : 0.61);
+        pen.fillRect(x - size * 3, y - size * 3, size * 6, size * 6);
+        pen.globalAlpha = fade;
+        pen.fillStyle = hot;
+        pen.beginPath();
+        pen.moveTo(x - size, y);
+        pen.quadraticCurveTo(x, y, x, y - size * 1.27);
+        pen.quadraticCurveTo(x, y, x + size, y);
+        pen.quadraticCurveTo(x, y, x, y + size * 1.27);
+        pen.quadraticCurveTo(x, y, x - size, y);
+        pen.fill();
+        if (!s.delay && age < 380 && !burst.moon) {
+          const u = age / 380;
+          pen.globalAlpha = (1 - u) ** 2 * 0.56;
+          pen.strokeStyle = cold;
+          pen.lineWidth = 0.8 * dpr;
+          pen.beginPath();
+          pen.arc(s.x, s.y, (3 + 16 * u) * dpr, 0, Math.PI * 2);
+          pen.stroke();
+        }
+      }
+    }
+    pen.restore();
+  }
+
   let signals = [],
     glisten = [],
     lastSkim = -1000,
@@ -726,6 +916,7 @@ export function createLake(frame, summitMotion, lockedDepth) {
   let sprayAt = -10000,
     illuminated = false;
   function landmark({ x, y }) {
+    if (y < 0) return 'sky';
     const u = shoreUnit(),
       px = x * w;
     if (
@@ -761,6 +952,8 @@ export function createLake(frame, summitMotion, lockedDepth) {
       dirty = true;
     }
     if (kind === 'light') seenLight = clockT;
+    if (kind === 'sky' || kind === 'sun') launchMeteor(point, kind);
+    if (kind === 'sky') return true;
     signals.push({ kind, ...point, time: clockT });
     if (signals.length > 10) signals.shift();
     return true;
@@ -890,43 +1083,14 @@ export function createLake(frame, summitMotion, lockedDepth) {
     signals = signals.filter((s) => clockT - s.time < 2900);
     for (const s of signals) {
       const p = (clockT - s.time) / 2900;
-      if (s.kind === 'sun' || s.kind === 'sky') {
-        const many = s.kind === 'sun' ? 5 : 2;
-        for (let i = 0; i < many; i++) {
-          const f = clamp01((p - i * 0.094) * 1.79);
-          if (!f || f >= 1) continue;
-          const direction = s.x > 0.5 ? -1 : 1;
-          const px = (s.x + direction * (f * 0.31 - 0.109 + speck(i + 901) * 0.23)) * w;
-          const py =
-            (s.kind === 'sun' ? skyY() - radius() * 1.25 : s.y - depth * 0.14) +
-            depth * (f * 0.225 + 0.11 * speck(i + 800));
-          const len = Math.min(w * 0.16, depth * 0.43);
-          const line = ctx.createLinearGradient(px, py, px - direction * len, py - len * 0.28);
-          line.addColorStop(0, ink);
-          line.addColorStop(1, mist + '00');
-          const alpha = Math.sin(Math.PI * f) ** 0.7;
-          ctx.globalAlpha = alpha;
-          trace(
-            ctx,
-            [
-              [px - direction * len, py - len * 0.28],
-              [px, py],
-            ],
-            line,
-            1.1 * dpr,
-          );
-          star(px, py, (3 + speck(i + 550) * 3.2) * dpr, ink, alpha);
-          halo(px, py, 12 * dpr, mist, 0.38 * alpha);
-        }
-        if (s.kind === 'sun') {
-          const f = curve(p);
-          ctx.strokeStyle = mist;
-          ctx.globalAlpha = 0.64 * (1 - f);
-          ctx.lineWidth = dpr * 0.72;
-          ctx.beginPath();
-          ctx.arc(skyX(), skyY(), radius() * (1 + f * 0.66), 0, Math.PI * 2);
-          ctx.stroke();
-        }
+      if (s.kind === 'sun') {
+        const f = curve(p);
+        ctx.strokeStyle = mist;
+        ctx.globalAlpha = 0.64 * (1 - f);
+        ctx.lineWidth = dpr * 0.72;
+        ctx.beginPath();
+        ctx.arc(skyX(), skyY(), radius() * (1 + f * 0.66), 0, Math.PI * 2);
+        ctx.stroke();
       }
       if (s.kind === 'house') {
         for (let i = 0; i < 24; i++) {
@@ -955,7 +1119,7 @@ export function createLake(frame, summitMotion, lockedDepth) {
     if (flow < 1 || helm !== null) {
       const strength = helm === null ? clamp01(1 - flow) : 0.85;
       const x = boatX() * w,
-        y = shore + 0.152 * depth;
+        y = shore + launchDepth() * depth;
       for (let j = 0; j < 54; j++) {
         const f = (speck(j + 915) + t * 0.85) % 1;
         const dx = (j % 2 ? -1 : 1) * f * speck(j) * u * 13;
@@ -968,10 +1132,11 @@ export function createLake(frame, summitMotion, lockedDepth) {
   }
 
   const sailPrint = new Map();
+  const launchDepth = () => (w / dpr < 660 ? 0.195 : 0.168);
   function vessel(t, blue) {
     const scale = Math.min(1.32 * dpr, sceneDepth / 187, w / 230),
       x = w * boatX(),
-      y = shore + sceneDepth * 0.152 + scale * (0.76 * Math.sin(t * 2.65) + 0.48 * Math.cos(4.2 * t));
+      y = shore + sceneDepth * launchDepth() + scale * (0.76 * Math.sin(t * 2.65) + 0.48 * Math.cos(4.2 * t));
     const white = light ? '#111923' : '#eaf5ff';
     ctx.save();
     ctx.translate(x, y);
@@ -1028,7 +1193,9 @@ export function createLake(frame, summitMotion, lockedDepth) {
     const leader = -0.14 + 1.58 * progress,
       step = Math.min(shore * 0.104, 24 * dpr),
       scale = Math.min(0.98 * dpr, Math.max(dpr * 0.74, shore / 186));
-    const altitude = shore * (0.4 - 0.052 * Math.sin(progress * 5.3) + 0.02 * Math.sin(progress * 14));
+    const altitude =
+      shore * (0.34 - 0.047 * Math.sin(progress * 5.3) + 0.02 * Math.sin(progress * 14)) -
+      Math.exp(-(((leader - 0.5) * 5) ** 2)) * sceneDepth * 0.05;
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -1036,7 +1203,7 @@ export function createLake(frame, summitMotion, lockedDepth) {
       const row = Math.floor((i + 1) * 0.5);
       const x = leader * w - row * step * 1.21 + step * (0.28 * Math.cos(i * 31 + t * 0.8) - 0.38 * (i % 2));
       const y = Math.max(
-        scale * 9,
+        scale * 9 - view.lift * dpr,
         altitude + (i % 2 ? -1 : 1) * row * step * 0.36 + step * 0.28 * Math.cos(t * 1.4 + i * 5.1),
       );
       if (x < -20 * scale || x > w + 20 * scale) continue;
@@ -1066,8 +1233,12 @@ export function createLake(frame, summitMotion, lockedDepth) {
 
   let approach = 0;
   const skyX = () => w * 0.5;
-  const skyY = () => shore - sceneDepth * 0.413;
-  const radius = () => Math.min(w * 0.187, sceneDepth * 0.242);
+  const skyY = () =>
+    shore - sceneDepth * (document.body.classList.contains('shelf-page') ? 0.413 : 0.405 - descent * 0.118);
+  const radius = () =>
+    document.body.classList.contains('shelf-page')
+      ? Math.min(w * 0.187, sceneDepth * 0.242)
+      : moonSize(w, sceneDepth, dpr) * (1 - 0.145 * descent);
   function rng(i) {
     const raw = Math.sin(i * 54.723 + 19.889) * 9681.173;
     return raw - Math.floor(raw);
@@ -1095,7 +1266,7 @@ export function createLake(frame, summitMotion, lockedDepth) {
   function drawPlates() {
     const size = shoreUnit();
 
-    g.drawImage(prints.terrain, 0, 0);
+    g.drawImage(prints.terrain, 0, 0, w, Math.floor(shore));
     const base = shore - size * 6.2;
     lakeHouse(g, w * cabinX, base, size, illuminated ? 1 : approach);
     lakeBeacon(g, w * beaconX, base, size);
@@ -1124,7 +1295,7 @@ export function createLake(frame, summitMotion, lockedDepth) {
     for (const [location, level] of [
       [x - unit * 13, approach],
       [x + unit * 13, approach],
-      [w * beaconX, 1],
+      [w * beaconX, 0.45 + 0.55 * night.cross],
     ]) {
       for (let j = 0; j < 32; j++) {
         const u = rng(57 * j);
@@ -1132,7 +1303,14 @@ export function createLake(frame, summitMotion, lockedDepth) {
         const center = location + Math.sin(t * 1.77 + j * 9.54) * spread;
         const breadth = unit * (0.64 + 3 * rng(j + 4) + u * 2);
         ctx.globalAlpha = (1 - u) ** 1.4 * level * (0.42 + 0.37 * Math.sin(t * 1.7 + j));
-        wash(ctx, center - breadth / 2, shore + unit * (1 + u * 34), breadth, dpr * 0.76, ink[5]);
+        wash(
+          ctx,
+          center - breadth / 2,
+          shore + unit * (1 + u * 34),
+          breadth,
+          dpr * 0.76,
+          !light && location < w * 0.5 ? '#f8d7a5' : ink[5],
+        );
       }
     }
     ctx.globalAlpha = 1;
@@ -1148,6 +1326,9 @@ export function createLake(frame, summitMotion, lockedDepth) {
     ctx.restore();
   }
 
+  function sceneDimensions() {
+    return { w, shore, dpr, depth: sceneDepth, day: light, skyHeight };
+  }
   function sketch() {
     const X = skyX(),
       r = radius();
@@ -1155,8 +1336,10 @@ export function createLake(frame, summitMotion, lockedDepth) {
     const paper = light ? '#fff' : '#000',
       blue = light ? '#173b7b' : '#91c7ff';
     g.fillStyle = paper;
-    g.fillRect(0, 0, w, shore);
-    constellations();
+    if (document.body.classList.contains('shelf-page')) g.fillRect(0, 0, w, shore);
+    const sharedSky = !view.lift && !document.body.classList.contains('shelf-page');
+    if (document.body.classList.contains('shelf-page')) constellations();
+    else skyPlate(ctx, g, sceneDimensions(), clockT, Y, r, sharedSky && meteors.length ? drawMeteors : null);
     g.save();
     g.translate(X, Y);
     g.beginPath();
@@ -1164,15 +1347,11 @@ export function createLake(frame, summitMotion, lockedDepth) {
     g.clip();
     g.drawImage(prints.sun, -r, -r, 2 * r, 2 * r);
     g.fillStyle = paper;
-    for (let i = 0; i < 13; i++) {
-      const y = r * (-0.105 + i * 0.083),
-        height = Math.max(0.48 * dpr, r * (0.008 + 0.0034 * i + 0.003 * Math.sin(i * 11)));
-      g.fillRect(-r, y, 2 * r, height);
-    }
+    moonCuts(g, r, dpr, light);
     g.restore();
     g.save();
     g.translate(X, Y);
-    g.globalAlpha = 0.79;
+    g.globalAlpha = 0.69;
     const cuts = [
       [-1.36, -0.35, 0.33],
       [-1.06, -0.35, 0.41],
@@ -1194,14 +1373,20 @@ export function createLake(frame, summitMotion, lockedDepth) {
     }
     g.restore();
     tintSky(g, w, shore, sceneDepth, skyX(), skyY(), radius());
+    if (!sharedSky && meteors.length) drawMeteors(g);
+    valley(g, sceneDimensions(), X, r);
     drawPlates();
     dirty = false;
   }
   function draw() {
     if (!ready || !w || !shore) return;
-    if (dirty) sketch();
+    if (dirty) {
+      const detail = prints.quick ? 'preview' : 'full';
+      if (document.body.dataset.detail !== detail) document.body.dataset.detail = detail;
+      meteors = meteors.filter((m) => clockT - m.born < m.duration);
+      sketch();
+    }
     const visibleDepth = view.visibleDepth || h / dpr;
-    const top = bankWidth ? Math.max(0, Math.floor(-view.lift * dpr)) : 0;
     const bottom = bankWidth ? Math.min(h, Math.ceil((visibleDepth - view.lift) * dpr)) : h;
     if (bankWidth) {
       ctx.clearRect(0, bottom, w, canvasHeight - bottom);
@@ -1210,7 +1395,7 @@ export function createLake(frame, summitMotion, lockedDepth) {
       ctx.rect(0, 0, w, bottom);
       ctx.clip();
     }
-    ctx.drawImage(range, 0, top, w, shore - top, 0, top, w, shore - top);
+    ctx.drawImage(range, 0, 0, w, shore, 0, 0, w, shore);
     const paper = light ? '#fff' : '#000',
       blue = light ? '#245295' : '#83bfff';
     ctx.fillStyle = paper;
@@ -1218,26 +1403,27 @@ export function createLake(frame, summitMotion, lockedDepth) {
     const x = skyX(),
       water = h - shore;
     const t = clockT * 0.001;
-    for (let j = 0; j < bottom - shore; j += dpr) {
+    for (let j = 0; j < Math.min(bottom - shore, water * 0.85); j += dpr) {
       const f = j / water,
         k = j / dpr;
       const wave =
         Math.sin(k * 1.75 + t * 2.5) + 0.7 * Math.sin(k * 0.72 - t * 3.2) + Math.sin(k * 7.21 + t * 1.1);
-      const skip = Math.floor((1.13 * f + wave * 0.045 * f) * shore);
+      const skip = Math.floor((1.13 * f + wave * 0.066 * f) * shore);
       const y = Math.max(0, Math.min(shore - dpr, shore - skip - dpr));
-      ctx.globalAlpha = (0.77 + 0.18 * Math.sin(k * 6.52 + t * 3.5)) * (1 - f) ** 1.6;
+      ctx.globalAlpha = (0.64 + 0.17 * Math.sin(k * 6.52 + t * 3.5)) * (1 - f) ** 1.6;
       ctx.drawImage(range, 0, y, w, dpr, Math.round(wave * (1 + f * 9) * dpr), shore + j, w, dpr);
       if (k % 3 !== 2) {
         const a = Math.sin(k * 44.176 + t * 0.77),
           b = Math.cos(k * 12.644 + t * 1.63);
         ctx.fillStyle = blue;
-        ctx.globalAlpha = (0.43 + 0.23 * b) * (1 - f) ** 1.45;
-        const extent = sceneDepth * (0.042 + 0.27 * f);
+        ctx.globalAlpha = (0.16 + 0.13 * b) * (1 - f) ** 1.45;
+        const extent = radius() * (0.156 + 1.02 * f);
         ctx.fillRect(x + extent * a * 0.78, shore + j, extent * (0.46 + 0.39 * b), dpr);
         ctx.fillRect(x - extent * 0.57 + extent * b * 0.48, shore + j, extent * (0.26 + 0.21 * a), dpr);
       }
     }
     ctx.globalAlpha = 1;
+    glints(ctx, sceneDimensions(), t, radius(), water);
     for (const ripple of ripples) {
       const f = clamp01((clockT - ripple.time) / 910);
       const size = shore * (0.035 + 0.25 * f);
@@ -1245,7 +1431,7 @@ export function createLake(frame, summitMotion, lockedDepth) {
       ctx.strokeStyle = blue;
       ctx.lineWidth = dpr;
       ctx.beginPath();
-      ctx.ellipse(ripple.x * w, shore + sceneDepth * 0.152, size, size * 0.155, 0, 0, Math.PI * 2);
+      ctx.ellipse(ripple.x * w, shore + sceneDepth * launchDepth(), size, size * 0.155, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
     if (ripples.length && clockT - ripples[0].time > 910) ripples.shift();
@@ -1270,11 +1456,12 @@ export function createLake(frame, summitMotion, lockedDepth) {
     }
     if (document.body.classList.contains('shelf-page')) studyView.render(t);
   }
+  let lastSky = -1;
   function tick(now) {
     raf = 0;
     if (
       !ready ||
-      (!visible && motionAllowed) ||
+      (!visible && !profileVisible && motionAllowed) ||
       !w ||
       document.body.classList.contains('reading') ||
       document.hidden ||
@@ -1298,6 +1485,14 @@ export function createLake(frame, summitMotion, lockedDepth) {
     last = now;
     if (moving) {
       clockT += dt;
+      if (
+        clockT - lastSky >= 31 &&
+        (meteors.length ||
+          (!document.body.classList.contains('shelf-page') && scrollY < profile.offsetHeight))
+      ) {
+        lastSky = clockT;
+        dirty = true;
+      }
       sailOn(dt);
     }
     if (moving) advanceWater(dt, clockT);
@@ -1313,7 +1508,8 @@ export function createLake(frame, summitMotion, lockedDepth) {
   }
   const control = document.getElementById('helm'),
     rest = document.getElementById('rest');
-  let prints, worker, layers, loading, requested, reveal;
+  let prints, worker, layers, loading, requested;
+  const stored = new Map();
   let printId = 0;
   function applyPrints({ id, terrain, sun }) {
     if (id !== printId) {
@@ -1322,16 +1518,31 @@ export function createLake(frame, summitMotion, lockedDepth) {
       return;
     }
     const firstFrame = !prints;
-    prints?.terrain.close?.();
-    prints?.sun.close?.();
-    prints = { terrain, sun };
+    const frozen = ready && paused;
+    const { key } = requested;
+    stored.delete(key);
+    stored.set(key, { terrain, sun });
+    if (stored.size > 3) {
+      const [old, image] = stored.entries().next().value;
+      image.terrain.close?.();
+      image.sun.close?.();
+      stored.delete(old);
+    }
+    prints = { terrain, sun, quick: layers.quick };
     ready = true;
     dirty = true;
-    syncControl();
+    if (frozen) return;
     draw();
-    if (firstFrame && motionAllowed && frame.animate) {
-      reveal = frame.animate({ opacity: [0, 1] }, { duration: 180, easing: 'ease-out' });
+    if (firstFrame) {
+      document.body.dataset.shore = 'ready';
+      window.firstTap?.((first) => {
+        if (!motionAllowed || paused || document.body.matches('.reading,.shelf-page')) return;
+        const p = point(first);
+        if (!summon(p)) steer(p.x);
+      });
     }
+    syncControl();
+    document.dispatchEvent(new Event('ink-ready'));
     wake();
   }
   async function loadLayers() {
@@ -1348,7 +1559,7 @@ export function createLake(frame, summitMotion, lockedDepth) {
     await loadTerrain(prepareLayers);
   }
   async function prepareLayers(images) {
-    if (worker) {
+    if (worker && !images.quick) {
       try {
         const bitmaps = await Promise.all(images.map((image) => createImageBitmap(image)));
         worker.postMessage({ layers: bitmaps }, bitmaps);
@@ -1372,9 +1583,11 @@ export function createLake(frame, summitMotion, lockedDepth) {
       });
       return;
     }
-    dpr = Math.min(2, 4096 / c.clientWidth);
+    dpr = Math.min(2, 3400 / c.clientWidth);
+    skyHeight = profile.offsetHeight;
+    frame.style.setProperty('--sky', skyHeight + 'px');
     const width = Math.round(c.clientWidth * dpr);
-    canvasHeight = Math.round(c.clientHeight * dpr);
+    canvasHeight = Math.round((c.clientHeight - skyHeight) * dpr);
     h = Math.round(surface.clientHeight * dpr);
     bankWidth =
       wide.matches && !document.body.classList.contains('shelf-page')
@@ -1383,21 +1596,42 @@ export function createLake(frame, summitMotion, lockedDepth) {
     const outputDensity = bankWidth ? Math.min(dpr, window.devicePixelRatio || 1) : dpr;
     const outputWidth = Math.round(c.clientWidth * outputDensity);
     const outputHeight = Math.round(c.clientHeight * outputDensity);
-    banks.resize(bankWidth, frame.clientHeight, outputDensity);
+    banks.resize(bankWidth, frame.clientHeight - skyHeight, outputDensity);
     sceneDepth = Math.min(h, Math.round(lockedDepth() * dpr));
     shore = Math.round(sceneDepth * 0.72) + dpr * lakeTrim(h / dpr, sceneDepth / dpr);
     const geometry = [width, canvasHeight, outputWidth, outputHeight, h, bankWidth, sceneDepth, light].join();
     if (geometry === requested?.geometry && layers === requested.layers) return;
     if (geometry !== requested?.geometry) ready = false;
-    requested = { geometry, layers };
-    if (width !== w) w = range.width = width;
+    const key = geometry + (layers.quick ? 'q' : 'd');
+    requested = { geometry, layers, key };
+    if (width !== w) {
+      meteors = [];
+      w = range.width = width;
+    }
     if (outputWidth !== c.width) c.width = outputWidth;
     if (outputHeight !== c.height) c.height = outputHeight;
-    ctx.setTransform(outputWidth / w, 0, 0, outputHeight / canvasHeight, 0, 0);
+    const offset = Math.round(skyHeight * outputDensity);
+    ctx.setTransform(outputWidth / w, 0, 0, (outputHeight - offset) / canvasHeight, 0, offset);
     const sampleHeight = Math.ceil(shore) + 2;
     if (range.height !== sampleHeight) range.height = sampleHeight;
     const job = { id: ++printId, width, shore, depth: sceneDepth, light };
-    if (worker) worker.postMessage(job);
+    if (stored.has(key)) applyPrints({ ...job, ...stored.get(key) });
+    else if (layers.quick) {
+      const factor = Math.min(1, 790 / width);
+      applyPrints({
+        ...job,
+        ...createPrints(
+          {
+            ...job,
+            quick: true,
+            width: Math.round(width * factor),
+            shore: Math.round(shore * factor),
+            depth: Math.round(sceneDepth * factor),
+          },
+          layers,
+        ),
+      });
+    } else if (worker) worker.postMessage(job);
     else applyPrints({ ...job, ...createPrints(job, layers) });
   }
   function fallback() {
@@ -1411,12 +1645,16 @@ export function createLake(frame, summitMotion, lockedDepth) {
     rest.hidden = !motionAllowed || !prints;
     rest.textContent = paused ? 'Play lake animation' : 'Pause lake animation';
   }
+  function point(e) {
+    const r = surface.getBoundingClientRect();
+    return {
+      x: clamp01((e.clientX - r.left) / r.width),
+      y: ((e.clientY - r.top) * h) / r.height,
+    };
+  }
   function connectHelm() {
     let down = null;
-    const point = (e) => {
-      const r = c.getBoundingClientRect();
-      return { x: clamp01((e.clientX - r.left) / r.width), y: ((e.clientY - r.top) * canvasHeight) / r.height };
-    };
+    connectSky(point);
     control.onpointerdown = (e) => {
       if (!e.isPrimary || e.button !== 0) return;
       down = { id: e.pointerId, x: e.clientX, y: e.clientY, drag: false };
@@ -1462,13 +1700,13 @@ export function createLake(frame, summitMotion, lockedDepth) {
 
   function init(syncScroll) {
     const resize = new ResizeObserver(size);
-    for (const el of [c, surface, column]) resize.observe(el);
+    for (const el of [c, surface, column, profile]) resize.observe(el);
     window.addEventListener('resize', size);
     function disturb(e) {
       if (!bankWidth || !ready || paused || !motionAllowed || document.body.classList.contains('reading'))
         return;
       if (Math.min(e.clientX, c.clientWidth - e.clientX) > bankWidth * 0.88) return;
-      const box = c.getBoundingClientRect();
+      const box = surface.getBoundingClientRect();
       banks.disturb(
         e.clientX - box.left,
         e.clientY - box.top - shore / dpr,
@@ -1483,6 +1721,10 @@ export function createLake(frame, summitMotion, lockedDepth) {
       visible = e.isIntersecting;
       if (visible) wake();
     }).observe(frame);
+    new IntersectionObserver(([entry]) => {
+      profileVisible = entry.isIntersecting;
+      if (profileVisible) wake();
+    }).observe(profile);
     new MutationObserver(() => {
       light = document.documentElement.dataset.theme === 'light';
       studyView.rebuild();
@@ -1495,8 +1737,11 @@ export function createLake(frame, summitMotion, lockedDepth) {
         paused = false;
         wake();
       } else {
-        reveal?.cancel();
         syncScroll();
+        if (meteors.length) {
+          meteors = [];
+          dirty = true;
+        }
         paused = true;
         cancelAnimationFrame(raf);
         raf = 0;
@@ -1505,8 +1750,9 @@ export function createLake(frame, summitMotion, lockedDepth) {
       syncControl();
     };
     summitMotion.addEventListener('change', (event) => {
-      reveal?.cancel();
       motionAllowed = event.matches;
+      meteors = [];
+      signals = [];
       ripples = [];
       syncControl();
       dirty = true;
@@ -1519,6 +1765,9 @@ export function createLake(frame, summitMotion, lockedDepth) {
   return {
     init,
     showLibrary(active, stage) {
+      meteors = [];
+      signals = [];
+      dirty = true;
       if (active) view = { lift: 0, visibleDepth: 0 };
       studyView.show(active);
       if (active) document.querySelector('.reading-plate').prepend(stage);
@@ -1529,7 +1778,7 @@ export function createLake(frame, summitMotion, lockedDepth) {
       const shifted = scroll && (scroll.lift !== view.lift || scroll.depth !== view.visibleDepth);
       if (shifted) view = { lift: scroll.lift, visibleDepth: scroll.depth };
       if (scroll && !paused) moveWater(scroll);
-      if (approach === close && !toneDirty && !shifted) return;
+      if (!shifted && (paused || (approach === close && !toneDirty))) return;
       approach = close;
       dirty = true;
       wake();
