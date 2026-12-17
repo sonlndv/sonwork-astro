@@ -27,14 +27,15 @@ async function decode(image, fallback) {
 }
 
 export async function loadTerrain(apply) {
-  const originals = terrainLayers.map(({ src }) => loadLayer(src));
-  const full = Promise.all(originals.map((image, i) => decode(image, terrainLayers[i].fallback)));
-  const preview = Promise.all(terrainPreview.map((src) => decode(loadLayer(src))));
+  const preview = Promise.all(terrainPreview.map((src) => decode(loadLayer(src)))).then((images) => {
+    images.quick = true;
+    return images;
+  });
+  const full = new Promise((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(resolve));
+  }).then(() => Promise.all(terrainLayers.map(({ src, fallback }) => decode(loadLayer(src), fallback))));
   const first = await Promise.any([full, preview]);
-  if (first[0] !== originals[0]) {
-    first.quick = true;
-    await apply(first);
-  }
+  if (first.quick) await apply(first);
   const detail = await full;
   await apply(detail);
 }

@@ -1396,8 +1396,10 @@ function setupPlot() {
     if (!document.hidden) timer = setTimeout(refresh, delay);
   }
   document.addEventListener('visibilitychange', refresh);
-  window.addEventListener('pageshow', refresh);
-  refresh();
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) refresh();
+  });
+  requestAnimationFrame(() => requestAnimationFrame(refresh));
 }
 
 let cancelPlot = () => {},
