@@ -27,6 +27,7 @@ let light = false,
   current = null,
   originY = 0;
 const pages = all('[data-page]').sort((a, b) => Number(a.dataset.page) - Number(b.dataset.page));
+const projectOrder = all('.project[data-page]').map((row) => Number(row.dataset.page));
 const routes = pages.map((a) => a.hash.slice(1));
 const readers = routes.map((slug) => document.getElementById(slug));
 for (const article of readers) article.remove();
@@ -526,6 +527,7 @@ let shelfY = 0;
 let lastAuthor = 'writing';
 
 function destination(key) {
+  if (key === 'reading' && !hasSources) key = 'writing';
   const writing = shelfViews.includes(key);
   const changed = writing !== document.body.classList.contains('shelf-page');
   document.body.classList.toggle('shelf-page', writing);
@@ -550,7 +552,7 @@ function destination(key) {
     button.setAttribute('aria-pressed', String(button.dataset.filter === filter));
   }
   q('#notes').hidden = filter === 'read';
-  q('#my-entries').hidden = !writing || filter === 'writing';
+  q('#my-entries').hidden = !hasSources || !writing || filter === 'writing';
   if (changed) followScroll();
 }
 
@@ -622,7 +624,8 @@ for (const item of shelf) {
   if (item.text) link.append(element('span', 'teaser', item.text));
   q('#my-entries').append(link);
 }
-q('.shelf-empty').hidden = Boolean(q('.source'));
+const hasSources = Boolean(q('#my-entries .source'));
+q('button[data-filter="read"]').hidden = !hasSources;
 for (const panel of all('#notes,#my-entries')) {
   panel.querySelectorAll('.post').forEach((row, i) => (row.dataset.item = String(i + 1).padStart(2, '0')));
 }
@@ -686,7 +689,7 @@ let returnRow = null,
   indexFrame = 0;
 const summitMotion = matchMedia('(prefers-reduced-motion: no-preference)');
 function finishReader(i) {
-  const series = i < 4 ? [3, 0, 1, 2] : notes.map((_, n) => n + 4),
+  const series = i < 4 ? projectOrder : notes.map((_, n) => n + 4),
     next = series[(series.indexOf(i) + 1) % series.length],
     panel = q('.read');
   const loop = series[series.length - 1] === i;

@@ -36,7 +36,7 @@ const { days, offset, columns } = calendar;
 const months = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 const rules = JSON.stringify({ prefetch: [{ where: { href_matches: '/*' }, eagerness: 'moderate' }] });
 const description =
-  'I studied finance, worked in venture capital, and now help run a trading business. These are the tools, games and essays I’ve made along the way.';
+  'I studied finance and worked in venture capital. I helped acquire a 300-person distributor and now help run it. These are the tools, games and essays I’ve made along the way.';
 ---
 
 <!doctype html>
@@ -195,7 +195,8 @@ const description =
           />
           <div class="greeting">I’m <h1>Sơn</h1><span>.</span></div>
           <p class="copyline">
-            I studied finance, worked in venture capital, and now help run a trading business.
+            I studied finance and worked in venture capital.{' '}
+            <span>I helped acquire</span> <span>a 300-person distributor</span> and now help run it.
           </p>
           <p id="also">
             I’d like to <strong>start a company of my own</strong>. For now, I’m learning by making small
@@ -377,45 +378,7 @@ const description =
               <h2 id="built">What I’ve built</h2>
             </div>
             <div class="projects">
-              <a class="project" href="#food" data-page="3" data-item="01">
-                <span class="info">
-                  <span class="project-title">
-                    <span class="project-name">Perfeat</span>
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M4 12h15m-6-6 6 6-6 6"></path>
-                    </svg>
-                    <span class="state closed">
-                      <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M3 4h18v5H3zM5 9v11h14V9M10 13h4"></path>
-                      </svg>
-                      Closed
-                    </span>
-                  </span>
-                  <span class="desc">
-                    A food diary for remembering which dishes I’d order again. I never launched it.
-                  </span>
-                </span>
-              </a>
-              <a class="project" href="#trivia" data-page="0" data-item="02">
-                <span class="info">
-                  <span class="project-title">
-                    <span class="project-name">Trivia Hub</span>
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M4 12h15m-6-6 6 6-6 6"></path>
-                    </svg>
-                    <span class="state closed">
-                      <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M3 4h18v5H3zM5 9v11h14V9M10 13h4"></path>
-                      </svg>
-                      Closed
-                    </span>
-                  </span>
-                  <span class="desc">
-                    I ran five daily puzzles with one shared reset time before closing the game.
-                  </span>
-                </span>
-              </a>
-              <a class="project" href="#omarchy-theme" data-page="1" data-item="03">
+              <a class="project" href="#omarchy-theme" data-page="1" data-item="01">
                 <span class="info">
                   <span class="project-title">
                     <span class="project-name">Omarchy Theme</span>
@@ -438,6 +401,44 @@ const description =
                       <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"></path>
                     </svg>
                     1,000+ downloads
+                  </span>
+                </span>
+              </a>
+              <a class="project" href="#food" data-page="3" data-item="02">
+                <span class="info">
+                  <span class="project-title">
+                    <span class="project-name">Perfeat</span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M4 12h15m-6-6 6 6-6 6"></path>
+                    </svg>
+                    <span class="state closed">
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M3 4h18v5H3zM5 9v11h14V9M10 13h4"></path>
+                      </svg>
+                      Closed
+                    </span>
+                  </span>
+                  <span class="desc">
+                    A food diary for remembering which dishes I’d order again. I never launched it.
+                  </span>
+                </span>
+              </a>
+              <a class="project" href="#trivia" data-page="0" data-item="03">
+                <span class="info">
+                  <span class="project-title">
+                    <span class="project-name">Trivia Hub</span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M4 12h15m-6-6 6 6-6 6"></path>
+                    </svg>
+                    <span class="state closed">
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M3 4h18v5H3zM5 9v11h14V9M10 13h4"></path>
+                      </svg>
+                      Closed
+                    </span>
+                  </span>
+                  <span class="desc">
+                    I ran five daily puzzles with one shared reset time before closing the game.
                   </span>
                 </span>
               </a>
@@ -651,7 +652,6 @@ const description =
             </div>
             <div id="my-entries" hidden>
               <h3 class="index-label">Other authors</h3>
-              <p class="shelf-empty">No links shared yet.</p>
             </div>
           </section>
           <nav class="index-links" aria-label="CV navigation">

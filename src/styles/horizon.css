@@ -232,7 +232,6 @@ summary .date{grid-row:2}summary svg{grid-column:2;grid-row:1/3;align-self:cente
 .shelf-entry strong,.shelf-text{overflow-wrap:anywhere}
 .shelf-entry small{font-size:13px;color:var(--minor);white-space:nowrap}
 .shelf-entry .shelf-text{white-space:pre-wrap;color:var(--text);margin:3px 0 10px;line-height:1.6}
-.shelf-empty{padding:18px 0;color:var(--minor)}
 body.reading .shelf-link{display:none}
 @media(max-width:560px){.shelf-buttons{gap:2px}.shelf-entry small{white-space:normal;text-align:right}}
 :root{--accent:oklch(80% .11 254)}
@@ -824,6 +823,7 @@ body[data-home] .salutation .portrait{display:block;width:clamp(72px,10.8svh,104
 .greeting{--size:clamp(56px,min(7.2vw,10.2svh),106px);font:600 calc(var(--size)*.923)/1.17 Geist,sans-serif;letter-spacing:-.049em;white-space:nowrap;margin-bottom:clamp(15px,2svh,24px)}
 body[data-home] .salutation :is(.copyline,#also){font:400 clamp(19px,min(1.65vw,2.6svh),25px)/1.36 var(--face);max-width:53ch;text-wrap:balance;color:var(--text);margin:0 auto;letter-spacing:-.016em}
 body[data-home] .salutation #also{margin-top:3px}
+.salutation .copyline span{display:inline-block}
 .salutation strong{font-weight:560;color:var(--title);white-space:nowrap}
 body[data-home] .profile .connect{display:grid;grid-template-columns:1fr max-content 1fr;align-items:center;width:var(--intro);margin:clamp(14px,2.75svh,30px) auto 0;gap:0}
 body[data-home] .connect .contact{grid-column:1;justify-self:start;width:max-content;position:relative;z-index:5}
