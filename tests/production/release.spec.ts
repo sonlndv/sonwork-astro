@@ -31,7 +31,7 @@ for (const width of [390, 1440]) for (const theme of ['dark', 'light'] as const)
       if (path === '/') {
         await expect(page.locator('h1')).toHaveText('Sơn');
         await expect(page.locator('.index-links a')).toHaveText(['Projects', 'Experience', 'Reading']);
-        await expect(page.locator('.project-name:visible')).toHaveText(['Perfeat', 'Trivia Hub', 'Omarchy Theme', 'Keymarchy']);
+        await expect(page.locator('.project-name:visible')).toHaveText(['Omarchy Theme', 'Perfeat', 'Trivia Hub', 'Keymarchy']);
         await expect(page.locator('.timeline details')).toHaveCount(6);
         await expect(page.locator('.post-title')).toHaveText(['What is OpenMaus?', 'The joy of malleable products']);
         await expect(page.locator('#mail')).toHaveAttribute('href', 'mailto:tuanson.le03@gmail.com');

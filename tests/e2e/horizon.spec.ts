@@ -8,15 +8,15 @@ test('the CV is one scroll with linked sections and a usable keyboard calendar',
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await expect(page.locator('.project-name')).toHaveText([
+    'Omarchy Theme',
     'Perfeat',
     'Trivia Hub',
-    'Omarchy Theme',
     'Keymarchy',
   ]);
   await expect(page.locator('.project .state')).toHaveText([
-    'Closed',
-    'Closed',
     'Shipped',
+    'Closed',
+    'Closed',
     'Listed on Omarchy',
   ]);
   await expect(page.locator('#total')).toHaveText('2,828 GitHub contributions');
