@@ -1,0 +1,101 @@
+namespace site
+
+@derive(std.Json)
+struct Work {
+    id: str, title: str, summary: str, summaryVi: str, url: str, host: str,
+    started: str, stack: Vec<str>, html: str
+}
+
+@derive(std.Json)
+struct Side { title: str, blurb: str, blurbVi: str, status: str, url: str, repo: str, html: str }
+
+fn arrow() -> str {
+    """
+        <svg class="arrow" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 8L8 2M3.5 2H8v4.5" fill="none" stroke="currentColor" stroke-width="1.4" /></svg>
+        """
+}
+
+fn facts(work: Work, detail: bool) -> str {
+    let live = if detail { "Trang đang hoạt động" } else { "Đang hoạt động" }
+    let started = if detail {
+        """
+            <div><dt class="i18n" data-vi="Bắt đầu">Started</dt><dd><time datetime="${work.started}">${label(work.started)}</time></dd></div>
+            """
+    } else { "" }
+    let stack = escape(std.text.join(work.stack, ", "))
+    """
+        <dl class="facts"><div><dt class="i18n" data-vi="$live">Live</dt>
+        <dd><a href="${escape(work.url)}">${escape(work.host)}${arrow()}</a></dd></div>$started
+        <div><dt class="i18n" data-vi="Công nghệ sử dụng">Stack</dt><dd>$stack</dd></div></dl>
+        """
+}
+
+fn card(work: Work, m: Meta, index: u64) -> str {
+    """
+        <li><article class="row work-card"><span class="row-index" aria-hidden="true">${number(index)}</span>
+        <div class="row-body"><h2><a href="/work/${work.id}">${m.title.en}</a></h2>
+        <p class="meta"><span class="kind i18n" data-vi="Quá trình thực hiện">Case study</span><span class="i18n" data-vi="Đang hoạt động">Live</span></p>
+        <p class="i18n" data-vi="${m.description.vi}">${m.description.en}</p>${facts(work, false)}</div></article></li>
+        """
+}
+
+fn side_link(url: str, title: str, text: Pair) -> str {
+    if url.is_empty() { return "" }
+    """
+        <li><a href="${escape(url)}"><span class="i18n" data-vi="${text.vi}">${text.en}</span>${arrow()}<span class="visually-hidden">: $title</span></a></li>
+        """
+}
+
+fn side_card(item: Side) -> str {
+    let title = escape(item.title)
+    let status = match item.status {
+        "listed" => "Listed",
+        "public" => "Public repo",
+        "building" => "Building",
+        _ => "Pre-alpha"
+    }
+    let vi = match item.status {
+        "listed" => "Đã có trên danh mục",
+        "public" => "Kho mã công khai",
+        "building" => "Đang phát triển",
+        _ => "Tiền alpha"
+    }
+    let links = side_link(item.url, title, pair("Live page", "Trang đang hoạt động"))
+    links.push(side_link(item.repo, title, pair("Source", "Mã nguồn")))
+    let actions = if links.is_empty() { "" } else { "<ul class=\"links\">$links</ul>" }
+    """
+        <li><article class="side-project"><header><h3>$title</h3><p class="meta">
+        <span class="status-label i18n" data-vi="$vi">$status</span></p></header>
+        <p class="i18n" data-vi="${escape(item.blurbVi)}">${escape(item.blurb)}</p>
+        <div class="side-body">${item.html}</div>$actions</article></li>
+        """
+}
+
+fn archive(layout: Layout, site: Site) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let cards = ""
+    let sides = ""
+    for item in site.side { sides.push(side_card(item)) }
+    for i in 0..site.work.len() {
+        let work = site.work[i]
+        let m = meta(pair(work.title, ""), pair(work.summary, work.summaryVi))
+        cards.push(card(work, m, i + 1))
+        let details = """
+            <p class="lede i18n" data-vi="${m.description.vi}">${m.description.en}</p>${facts(work, true)}
+            """
+        let end = """
+            <p class="back"><a href="/work"><span class="i18n" data-vi="Tất cả dự án">All work</span></a></p>
+            """
+        page(layout, "/work/${work.id}", m, prose(m, details, work.html, end), true)?
+    }
+    let index = meta(pair("Build", "Dự án"), pair("Live products Son built, with case studies, and the side projects around them.", "Những sản phẩm Son đã đưa vào sử dụng, bài viết về quá trình làm và các dự án nhỏ liên quan."))
+    let html = """
+        <div class="index-page">${heading(index)}
+        <section class="page-section" aria-labelledby="work-live"><div class="section-head">
+        <h2 id="work-live" class="i18n" data-vi="Sản phẩm đang hoạt động">Live products</h2><p>${site.work.len()}</p></div>
+        <ol class="rows">$cards</ol></section>
+        <section class="page-section" aria-labelledby="work-side"><div class="section-head">
+        <h2 id="work-side" class="i18n" data-vi="Dự án nhỏ">Side projects</h2><p>${site.side.len()}</p></div>
+        <ul class="side-rows">$sides</ul></section></div>
+        """
+    page(layout, "/work", index, html, false)?
+}

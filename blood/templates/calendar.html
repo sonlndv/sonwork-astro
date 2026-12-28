@@ -1,0 +1,20 @@
+<section class="github-calendar" aria-labelledby="github-heading" aria-describedby="calendar-description calendar-description-vi" data-calendar data-calendar-mode="snapshot" data-calendar-source="public-profile-snapshot" data-calendar-fetched-at="{{captured}}">
+  <h2 id="github-heading" class="i18n" data-vi="Hoạt động đóng góp trên GitHub">GitHub contributions</h2>
+  <p id="calendar-description" class="visually-hidden" data-i18n-block="en">{{dateLabelFrom}}–{{dateLabelThrough}} · {{total}} contributions. Not live data. Public profile snapshot captured <time datetime="{{captured}}">{{dateLabelCaptured}}</time> from {{source}}. Dates are UTC; the final day may be partial. Profile contributions include more than commits and may include anonymized private activity according to public profile visibility settings. These are activity counts, not completed work. Original GitHub intensity levels are retained. This static fallback is replaced only by a validated same-origin API response.</p>
+  <p id="calendar-description-vi" class="visually-hidden" data-i18n-block="vi" lang="vi">{{dateLabelViFrom}}–{{dateLabelViThrough}} · {{totalVi}} lượt đóng góp. Đây không phải dữ liệu trực tiếp. Bản chụp hồ sơ công khai được lưu ngày <time datetime="{{captured}}">{{dateLabelViCaptured}}</time> từ {{source}}. Ngày được tính theo UTC; dữ liệu ngày cuối có thể chưa đủ. Hoạt động trên hồ sơ không chỉ gồm commit và có thể bao gồm hoạt động riêng tư đã ẩn thông tin, tuỳ cài đặt hiển thị công khai. Các con số thể hiện hoạt động, không phải số công việc hoàn tất. Giữ nguyên các mức cường độ của GitHub. Bản tĩnh này chỉ được thay bằng phản hồi hợp lệ từ API cùng nguồn.</p>
+  <p id="calendar-help" class="visually-hidden i18n" data-vi="Dùng phím mũi tên để di chuyển giữa các ngày và tuần, Home hoặc End để tới ngày đầu hoặc cuối, Enter hoặc Space để chọn. Mỗi ô có ngày theo UTC và số lượt đóng góp.">Use arrow keys to browse days and weeks, Home or End for the first or last date, and Enter or Space to select. Every square has its UTC date and contribution count.</p>
+  <div class="calendar-plot">
+    <div class="calendar-scroll" tabindex="0" role="region" aria-label="GitHub contribution calendar, scroll horizontally to see all dates" data-i18n-attr="aria-label" data-vi-aria-label="Lịch đóng góp trên GitHub; cuộn ngang để xem tất cả các ngày" aria-describedby="calendar-help" style="--weeks: {{weeks}}">
+      <div class="calendar-months" aria-hidden="true">{{months}}</div>
+      <div class="calendar-grid" role="group" aria-label="Daily GitHub contributions" data-i18n-attr="aria-label" data-vi-aria-label="Hoạt động đóng góp trên GitHub theo ngày">
+        {{buttons}}
+      </div>
+    </div>
+    <div class="calendar-foot mono muted">
+      <div class="calendar-summary" aria-live="polite" aria-atomic="true"><div data-i18n-block="en" lang="en"><span data-calendar-total="en">{{enLabel}}</span><span class="calendar-range" data-calendar-range="en">{{enRange}}</span></div><div data-i18n-block="vi" lang="vi"><span data-calendar-total="vi">{{viLabel}}</span><span class="calendar-range" data-calendar-range="vi">{{viRange}}</span></div></div>
+      <span class="calendar-legend" aria-label="Contribution intensity from fewer to more" data-i18n-attr="aria-label" data-vi-aria-label="Mức đóng góp từ ít đến nhiều"><span class="i18n" data-vi="Ít">Fewer</span> <span class="legend-squares" aria-hidden="true"><i data-level="0"></i><i data-level="1"></i><i data-level="2"></i><i data-level="3"></i><i data-level="4"></i></span> <span class="i18n" data-vi="Nhiều">More</span></span>
+    </div>
+    <p id="calendar-detail" class="calendar-detail muted" aria-live="polite" aria-atomic="true"></p>
+  </div>
+  <noscript><div class="visually-hidden"><table><caption>Every UTC date and contribution count in the public GitHub snapshot</caption><thead><tr><th scope="col">UTC date</th><th scope="col">Contributions</th></tr></thead><tbody>{{rows}}</tbody></table></div></noscript>
+</section>

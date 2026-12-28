@@ -6,7 +6,7 @@
   "engines": { "node": ">=22.23.4" },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "node blood/build.mjs --production",
     "build:preview": "node scripts/assert-release-env.mjs && SHOW_DRAFTS=true astro build",
     "preview": "astro preview",
     "check": "node scripts/assert-release-env.mjs && astro check && npm run build",
@@ -17,7 +17,7 @@
     "test:lh": "node scripts/run-local-check.mjs lh",
     "astro": "astro",
     "prebuild": "node scripts/assert-release-env.mjs",
-    "test:unit": "node --test tests/unit/*.test.mjs",
+    "test:unit": "node --test tests/unit/*.test.mjs blood/tests/content.test.mjs",
     "test:worker": "node scripts/test-worker.mjs",
     "test:production": "node scripts/test-worker.mjs --from-preview --browser",
     "verify:release": "node scripts/verify-release.mjs"

@@ -1,0 +1,89 @@
+namespace site
+
+test "calendar starts with Sunday and handles leap centuries" {
+    assert january(2026) == 4
+    assert january(2023) == 0
+    assert year_length(2000) == 366
+    assert year_length(2100) == 365
+    assert columns(2026) == 53
+    assert columns(2000) == 54
+}
+
+test "English labels and safe text" {
+    assert digits(1234567) == "1,234,567"
+    assert label("2026-01-01") == "1 January 2026"
+    assert escape("Sơn & <a>") == "Sơn &amp; &lt;a&gt;"
+}
+
+@derive(std.Json)
+struct Day { date: str, count: u64, level: u64 }
+
+@derive(std.Json)
+struct Calendar { through: str, days: Vec<Day> }
+
+fn january(year: u64) -> u64 {
+    let prev = year - 1
+    (1 + prev + prev / 4 - prev / 100 + prev / 400) % 7
+}
+
+fn year_length(year: u64) -> u64 {
+    if year % 400 == 0 || (year % 4 == 0 && year % 100 != 0) { 366 } else { 365 }
+}
+
+fn columns(year: u64) -> u64 {
+    (january(year) + year_length(year) + 6) / 7
+}
+
+fn digits(n: u64) -> str {
+    let raw = "$n"
+    let result = ""
+    for i in 0..raw.len() {
+        if i > 0 && (raw.len() - i) % 3 == 0 { result.push(",") }
+        result.push(raw[i..i + 1])
+    }
+    result
+}
+
+fn months() -> Vec<str> {
+    "January February March April May June July August September October November December".split(" ")
+}
+
+fn label(date: str) -> str {
+    let m = std.num.parse_u64(date[5..7]) ?? 0
+    let d = std.num.parse_u64(date[8..10]) ?? 0
+    let names = months()
+    "$d ${names[m - 1]} ${date[0..4]}"
+}
+
+fn escape(text: str) -> str {
+    text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
+}
+
+fn paint_calendar(html: str, snapshot: Calendar) -> str {
+    let prefix = snapshot.through[0..4]
+    let year = std.num.parse_u64(prefix) ?? 0
+    let offset = january(year)
+    let total = 0u64
+    let count = 0u64
+    let grid = ""
+    let table = ""
+    let headers = ""
+    for name in months() { headers.push("<span>${name[0..3]}</span>") }
+    for d in snapshot.days {
+        table.push("<tr><th scope=\"row\">${d.date}</th><td>${d.count}</td></tr>")
+        if d.date.starts_with(prefix) {
+            let style = if count == 0 { " style=\"grid-row:${offset + 1}\"" } else { "" }
+            grid.push("<i aria-hidden=\"true\" data-level=\"${d.level}\"$style></i>")
+            total += d.count
+            count += 1
+        }
+    }
+    let end = label(snapshot.through)
+    html.replace("{{total}}", digits(total))
+        .replace("{{months}}", headers)
+        .replace("{{columns}}", "${columns(year)}")
+        .replace("{{days}}", grid)
+        .replace("{{rows}}", table)
+        .replace("{{weeks}}", "${(count + offset + 6) / 7}")
+        .replace("{{range}}", "1 January $year – $end")
+}

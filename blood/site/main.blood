@@ -1,0 +1,81 @@
+namespace site
+
+@derive(std.Json)
+struct Assets {
+    home: str, style: str, portrait: str, phone: str, worker: str,
+    summits: str, woodland: str, profile: str, controls: str, css: str
+}
+
+@derive(std.Json)
+struct Translation { title: str, description: str, lede: str, html: str }
+
+@derive(std.Json)
+struct Note {
+    id: str, parent: str, date: str, rfc: str, order: u64,
+    en: Translation, vi: Translation
+}
+
+@derive(std.Json)
+struct Series { id: str, title: str, titleVi: str, description: str, descriptionVi: str, date: str }
+
+@derive(std.Json)
+struct About { title: str, titleVi: str, description: str, descriptionVi: str, html: str }
+
+@derive(std.Json)
+struct Site {
+    assets: Assets, home: Calendar, notes: Vec<Note>, series: Vec<Series>,
+    reserved: Vec<str>, about: About, work: Vec<Work>, side: Vec<Side>,
+    profile: Profile, tools: Vec<Tool>
+}
+
+fn template(name: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    std.sys.Fs.read_text("templates/$name.html")?
+}
+
+fn slug(id: str) -> str {
+    match id {
+        "me/the-joy-of-malleable-products" => "malleable",
+        "how-i-use-openmaus/openmaus-explained" => "openmaus",
+        _ => id.replace("/", "-")
+    }
+}
+
+fn homepage(layout: str, site: Site) -> str {
+    let links = ""
+    let articles = ""
+    let count = 0u64
+    for note in site.notes {
+        if note.en.html.is_empty() { continue }
+        let id = slug(note.id)
+        let title = escape(note.en.title)
+        let date = label(note.date)
+        links.push("""
+            <a class="post" data-page="${count + 4}" href="#$id"><span class="post-title">$title</span><span class="date">$date</span></a>
+            """)
+        articles.push("""
+            <article class="static-story" id="$id">
+              <a href="#library">Back to reading &amp; writing</a>
+              <h2 tabindex="-1">$title</h2><div class="meta">$date</div>
+              <div class="story">${note.en.html}</div>
+              <a href="#library">Back to reading &amp; writing</a>
+            </article>
+            """)
+        count += 1
+    }
+    let a = site.assets
+    paint_calendar(layout, site.home)
+        .replace("{{client}}", a.home).replace("{{style}}", a.style)
+        .replace("{{portrait}}", a.portrait).replace("{{phone}}", a.phone)
+        .replace("{{worker}}", a.worker).replace("{{summits}}", a.summits).replace("{{woodland}}", a.woodland)
+        .replace("{{count}}", "$count").replace("{{posts}}", links).replace("{{articles}}", articles)
+}
+
+pub fn main() needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    let site = std.json.decode<Site>(std.sys.Fs.read_text("input.json")?)?
+    std.sys.Fs.write_atomic("dist/index.html", homepage(template("home")?, site))?
+    let layout = Layout { html: template("layout")?, assets: site.assets.clone() }
+    fixed_pages(layout, site.about)?
+    collections(layout, site)?
+    archive(layout, site)?
+    profile_page(layout, site)?
+}

@@ -1,0 +1,109 @@
+namespace site
+
+fn note_meta(note: Note) -> Meta {
+    if note.en.html.is_empty() { return meta(pair(note.vi.title, ""), pair(note.vi.description, "")) }
+    meta(pair(note.en.title, note.vi.title), pair(note.en.description, note.vi.description))
+}
+
+fn translations(en: str, vi: str) -> str {
+    if en.is_empty() {
+        return """
+            <p class="lang-missing-note" data-note-lang="en" lang="en">This note isn’t translated into English yet. Showing the Vietnamese version below.</p><div data-note-lang="any">$vi</div>
+            """
+    }
+    if vi.is_empty() {
+        return """
+            <div data-note-lang="any">$en</div><p class="lang-missing-note" data-note-lang="vi" lang="en">This note isn’t translated into Vietnamese yet. Showing the English version above.</p>
+            """
+    }
+    "<div data-note-lang=\"en\">$en</div><div data-note-lang=\"vi\">$vi</div>"
+}
+
+test "a missing translation never hides the only published body" {
+    assert translations("", "xin").contains("data-note-lang=\"any\">xin")
+    assert translations("hi", "").contains("data-note-lang=\"any\">hi")
+    assert !translations("hi", "xin").contains("any")
+}
+
+fn all_series() -> str {
+    """
+        <p class="back"><a href="/series"><span class="i18n" data-vi="Tất cả loạt bài">All series</span></a></p>
+        """
+}
+
+fn reader(note: Note, parent: Series) -> str {
+    let en = escape(parent.title)
+    let vi = escape(parent.titleVi)
+    let details = """
+        <p class="meta"><time datetime="${note.date}">${label(note.date)}</time></p>
+        <nav class="meta note-location" aria-label="Note location" data-i18n-attr="aria-label" data-vi-aria-label="Vị trí bài viết">
+        <a href="/series"><span class="i18n" data-vi="Loạt bài">Series</span></a><span aria-hidden="true"> / </span><a href="/series/${parent.id}"><span class="i18n" data-vi="$vi">$en</span></a></nav>
+        """
+    let end = """
+        <p class="back"><a href="/series/${parent.id}"><span class="i18n" data-vi="Tất cả bài trong $vi">All notes in $en</span></a></p>${all_series()}
+        """
+    prose(note_meta(note), details, translations(note.en.html, note.vi.html), end)
+}
+
+fn row(n: u64, id: str, date: str, m: Meta) -> str {
+    """
+        <li><article class="row"><span class="row-index" aria-hidden="true">${number(n)}</span><div class="row-body">
+        <h3><a href="/series/$id"><span class="i18n"${attr(m.title.vi)}>${m.title.en}</span></a></h3>
+        <p class="meta"><time datetime="$date">${label(date)}</time></p>
+        <p class="i18n"${attr(m.description.vi)}>${m.description.en}</p></div></article></li>
+        """
+}
+
+fn listing(m: Meta, rows: str, root: bool) -> str {
+    let id = if root { "series-collections" } else { "series-notes" }
+    let en = if root { "Collections" } else { "Notes" }
+    let vi = if root { "Các loạt bài" } else { "Ghi chép" }
+    let end = if root { "" } else { all_series() }
+    """
+        <div class="index-page">${heading(m)}<section class="page-section" aria-labelledby="$id">
+        <div class="section-head"><h2 id="$id" class="i18n" data-vi="$vi">$en</h2></div>
+        <ol class="rows">$rows</ol></section>$end</div>
+        """
+}
+
+fn feed(notes: Vec<Note>) -> str {
+    let xml = """
+        <?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Sonwork</title><description>Notes by Son on building software with coding agents.</description><link>https://sonwork.org</link>
+        """
+    for note in notes {
+        let url = "https://sonwork.org/series/${note.id}"
+        let m = note_meta(note)
+        xml.push("""
+            <item><title>${m.title.en}</title><link>$url</link><guid isPermaLink="true">$url</guid><description>${m.description.en}</description><pubDate>${note.rfc}</pubDate></item>
+            """)
+    }
+    xml.push("</channel></rss>")
+    xml
+}
+
+fn collections(layout: Layout, site: Site) needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let rows = ""
+    for i in 0..site.series.len() {
+        let parent = site.series[i]
+        let m = meta(pair(parent.title, parent.titleVi), pair(parent.description, parent.descriptionVi))
+        rows.push(row(i + 1, parent.id, parent.date, m))
+        let list = ""
+        let topics: Vec<u64> = []
+        for k in 0..site.notes.len() {
+            if site.notes[k].parent == parent.id { topics.push(k) }
+        }
+        topics.sort_by { a, b => site.notes[a].order.cmp(site.notes[b].order) }
+        for j in 0..topics.len() {
+            let note = site.notes[topics[j]]
+            list.push(row(j + 1, note.id, note.date, note_meta(note)))
+            page(layout, "/series/${note.id}", note_meta(note), reader(note, parent), true)?
+        }
+        page(layout, "/series/${parent.id}", m, listing(m, list, false), false)?
+    }
+    let index = meta(pair("Series", "Loạt bài"), pair("Related notes, grouped by subject.", "Những ghi chép liên quan, được nhóm theo chủ đề."))
+    page(layout, "/series", index, listing(index, rows, true), false)?
+    for id in site.reserved {
+        page(layout, "/series/$id", meta(pair("Series", "Loạt bài"), pair("Coming soon.", "Sắp có.")), template("retained")?, false)?
+    }
+    std.sys.Fs.write_atomic("dist/rss.xml", feed(site.notes))?
+}

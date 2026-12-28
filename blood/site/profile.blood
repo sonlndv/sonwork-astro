@@ -1,0 +1,87 @@
+namespace site
+
+@derive(std.Json)
+struct Tool { id: str, name: str, purpose: str, purposeVi: str }
+
+@derive(std.Json)
+struct Labels { label: str, range: str, start: str, end: str, capture: str }
+
+@derive(std.Json)
+struct Profile { calendar: Calendar, offset: u64, captured: str, source: str, en: Labels, vi: Labels }
+
+fn button(day: Day, first: bool) -> str {
+    let count = day.count
+    let noun = if count == 1 { "contribution" } else { "contributions" }
+    let en = "${day.date}: $count $noun (UTC)"
+    let vi = "${day.date}: $count lượt đóng góp (UTC)"
+    let tab = if first { "0" } else { "-1" }
+    """
+        <button type="button" class="calendar-day" data-date="${day.date}" data-count="$count" data-level="${day.level}" data-i18n-attr="aria-label,title" aria-label="$en" data-vi-aria-label="$vi" title="$en" data-vi-title="$vi" aria-pressed="false" tabindex="$tab" disabled></button>
+        """
+}
+
+fn profile_calendar(html: str, p: Profile) -> str {
+    let buttons = ""
+    let rows = ""
+    let headers = ""
+    let total = 0u64
+    let names = months()
+    for i in 0..p.offset { buttons.push("<span class=\"calendar-empty\" aria-hidden=\"true\"></span>") }
+    for i in 0..p.calendar.days.len() {
+        let day = p.calendar.days[i]
+        if i == 0 || day.date.ends_with("-01") {
+            let m = std.num.parse_u64(day.date[5..7]) ?? 0
+            let name = names[m - 1]
+            headers.push("<span style=\"grid-column: ${(i + p.offset) / 7 + 1}\">${name[0..3]}</span>")
+        }
+        total += day.count
+        buttons.push(button(day, i == 0))
+        rows.push("<tr><th scope=\"row\">${day.date}</th><td>${day.count}</td></tr>")
+    }
+    html.replace("{{captured}}", escape(p.captured)).replace("{{source}}", escape(p.source))
+        .replace("{{dateLabelFrom}}", p.en.start).replace("{{dateLabelThrough}}", p.en.end).replace("{{dateLabelCaptured}}", p.en.capture)
+        .replace("{{dateLabelViFrom}}", p.vi.start).replace("{{dateLabelViThrough}}", p.vi.end).replace("{{dateLabelViCaptured}}", p.vi.capture)
+        .replace("{{enLabel}}", p.en.label).replace("{{enRange}}", p.en.range)
+        .replace("{{viLabel}}", p.vi.label).replace("{{viRange}}", p.vi.range)
+        .replace("{{weeks}}", "${(p.calendar.days.len() + p.offset + 6) / 7}")
+        .replace("{{total}}", digits(total)).replace("{{totalVi}}", digits(total).replace(",", "."))
+        .replace("{{months}}", headers).replace("{{buttons}}", buttons).replace("{{rows}}", rows)
+}
+
+fn spotlight(notes: Vec<Note>) -> str {
+    if notes.is_empty() {
+        return """
+            <p class="muted tools-description i18n" data-vi="Chưa có ghi chép nào được đăng.">No published notes yet.</p>
+            """
+    }
+    let note = notes[0]
+    let m = note_meta(note)
+    let lede = if note.en.html.is_empty() { note.vi.lede } else { note.en.lede }
+    """
+        <h3 class="note-title"><a href="/series/${note.id}"><span class="i18n"${attr(m.title.vi)}>${m.title.en}</span></a></h3>
+        <p class="note-lede muted i18n"${attr(escape(note.vi.lede))}>${escape(lede)}</p>
+        """
+}
+
+fn profile_page(layout: Layout, site: Site) needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let tools = ""
+    let list = ""
+    for tool in site.tools {
+        let icon = if tool.id == "obsidian" {
+            """
+                <img src="/obsidian.svg" width="24" height="24" alt="" aria-hidden="true">
+                """
+        } else { "" }
+        let name = escape(tool.name)
+        let purpose = escape(tool.purpose)
+        tools.push("""
+            <button type="button" class="tool-choice" data-tool="${escape(tool.id)}" data-purpose="${name}: $purpose" data-purpose-vi="${name}: ${escape(tool.purposeVi)}" aria-pressed="false" aria-controls="tool-purpose">$icon$name</button>
+            """)
+        list.push("<li><strong>$name</strong><span class=\"muted\">$purpose</span></li>")
+    }
+    let m = meta(pair("Son.", ""), pair("I’m Son, a business guy in Vietnam, trying things with AI and sharing what I learn through notes and visual explanations.", "Mình là Son, làm trong lĩnh vực kinh doanh tại Việt Nam, đang thử nghiệm cùng AI và chia sẻ điều học được qua ghi chú và giải thích trực quan."))
+    let html = template("profile")?
+    let body = html.replace("{{tools}}", tools).replace("{{staticTools}}", list)
+        .replace("{{spotlight}}", spotlight(site.notes)).replace("{{calendar}}", profile_calendar(template("calendar")?, site.profile))
+    page(layout, "/profile", m, body, false)?
+}

@@ -95,7 +95,8 @@ try {
   assert.match(productionFeed, /the-joy-of-malleable-products/);
   assert.doesNotMatch(productionFeed, /a-keyboard-plugin-is-done-when-it-types|a-new-default-must-not-break-the-old-one|no-answer-leaves-the-server/);
   console.log('Wrangler production rebuild: three drafts absent; Me and one logical OpenMaus note present with exactly two RSS items');
-  const { gitSHA } = JSON.parse(readFileSync('dist/release.json', 'utf8'));
+  const { gitSHA, renderer } = JSON.parse(readFileSync('dist/release.json', 'utf8'));
+  assert.equal(renderer, 'blood', 'Wrangler must package the native Blood release, not an Astro preview');
   if (artifactDirectory) {
     await stopWorker();
     createArtifact(artifactDirectory, gitSHA);
