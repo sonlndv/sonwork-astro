@@ -40,6 +40,8 @@ References: [Cloudflare redirects](https://developers.cloudflare.com/workers/sta
 
 Use `npm run test:e2e` and `npm run test:lh`, not their bare CLIs. Their wrapper owns a loopback server on an OS-assigned port, checks `/release.json` against the checkout build SHA before launching checks, and closes the server afterward. It never reuses another worktree's server. Link checks also bind an OS-assigned port and seed every built HTML file, including unlinked pages. Wrangler checks select a free port, require that child's readiness message, and verify the release SHA before proceeding; a port collision fails rather than attaching to a different server.
 
+For an optional local timing comparison, run `npm run test:lh -- --parallel` against the same preview. Two LHCI processes split the routes, not the three measurements per route. Both must pass. Each writes reports under `.lighthouseci/batch-*/.lighthouseci/`. The default and CI remain serial; compare on an idle machine because competing Chrome processes can affect scores.
+
 The audit remediation upgrades Astro and Wrangler within their current major versions and LHCI to 0.16.1. Linkinator remains at 8.1.0: its scoped `glob` override selects patched 14.0.3 or newer instead of accepting npm audit's proposed Linkinator downgrade. Its consumer uses the unchanged `glob(pattern)` promise API; the link regression and full route gate exercise it. Recheck this override when Linkinator updates, and never apply audit `--force` blindly. Historical scenic assets and licenses live in `historical/scenery/`, outside release output.
 
 ## Release identity and live readback
