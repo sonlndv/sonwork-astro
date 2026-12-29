@@ -169,6 +169,16 @@ function stopTitle() {
   storyInk = [];
 }
 projectMotion?.addEventListener?.('change', stopTitle);
+// Navigation takes precedence over the title flight, including its delayed story reveal.
+function interruptTitle() {
+  if (titleFlight || storyInk.length) stopTitle();
+}
+for (const type of ['wheel', 'pointerdown'])
+  document.addEventListener(type, interruptTitle, { passive: true });
+document.addEventListener('keydown', (event) => {
+  if (['PageDown', 'PageUp', 'Home', 'End', 'ArrowDown', 'ArrowUp', ' ', 'Tab'].includes(event.key))
+    interruptTitle();
+});
 function titleBox(el) {
   if (!el?.animate || !projectMotion?.matches) return;
   const r = el.getBoundingClientRect();
@@ -280,15 +290,14 @@ function carryTitle(from, el, opening) {
       outline: ['.14em solid var(--bg)', '.14em solid var(--bg)'],
     },
     {
-      delay: opening ? 48 : 0,
-      duration: opening ? 310 : 225,
+      duration: opening ? 265 : 210,
       fill: 'backwards',
       easing: 'cubic-bezier(.2,.8,.2,1)',
     },
   );
   if (opening && y > 36) {
     storyInk = all('.read .meta,.read .story').map((node) =>
-      node.animate({ opacity: [0, 1] }, { delay: 205, duration: 135, fill: 'backwards', easing: 'ease-out' }),
+      node.animate({ opacity: [0, 1] }, { delay: 115, duration: 145, fill: 'backwards', easing: 'ease-out' }),
     );
   }
 }

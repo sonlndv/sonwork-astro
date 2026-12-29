@@ -60,10 +60,14 @@
           !target.closest(
             'button,a,input,summary,textarea,select,dialog,[role=button],[contenteditable=true]',
           );
+        // Touch capture keeps pointerup on the stage, but the hit test may now see its helm.
+        // Only the exact control hidden at this pointer's down can inherit that gesture.
+        const accepts = (target) =>
+          scene(target) || (deliver && down?.helm && target === down.helm && !target.hidden && !target.disabled);
         const valid = (e) =>
           e.isPrimary &&
           e.button === 0 &&
-          (scene(e.target) || e.target === document.documentElement || e.target === document.body) &&
+          (accepts(e.target) || e.target === document.documentElement || e.target === document.body) &&
           !e.metaKey &&
           !e.altKey &&
           !e.ctrlKey &&
@@ -72,7 +76,12 @@
           'pointerdown',
           (e) => {
             if (deliver) return;
-            down = valid(e) ? { x: e.clientX, y: e.clientY, p: e.pointerId, t: e.timeStamp } : null;
+            down = valid(e)
+              ? {
+                  x: e.clientX, y: e.clientY, p: e.pointerId, t: e.timeStamp,
+                  helm: e.target.closest('.stage')?.querySelector(':scope > button#helm[hidden]'),
+                }
+              : null;
           },
           passive,
         );
@@ -99,8 +108,8 @@
             ) {
               tap = { clientX: e.clientX, clientY: e.clientY, at: performance.now(), scroll: scrollY };
             }
-            down = null;
             if (deliver) flush();
+            down = null;
           },
           passive,
         );
@@ -110,7 +119,7 @@
             tap &&
             Math.abs(tap.scroll - scrollY) < 4 &&
             performance.now() - tap.at < 1600 &&
-            scene(document.elementFromPoint(tap.clientX, tap.clientY))
+            accepts(document.elementFromPoint(tap.clientX, tap.clientY))
           )
             deliver(tap);
         }

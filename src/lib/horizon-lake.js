@@ -1,3 +1,4 @@
+import { advanceWake, windTime } from './horizon-flow.js';
 import { renderSky } from './horizon-sky.js';
 import { moonSize, moonCuts, valley, glints } from './horizon-moon.js';
 import { createWaterline } from './horizon-waterline.js';
@@ -699,7 +700,8 @@ export function createLake(frame, summitMotion, lockedDepth) {
     velocity = -0.087,
     helm = null,
     roll = -1,
-    cruise = 0.22;
+    cruise = 0.22,
+    wakePhase = 0;
   let flockStart = -2.8,
     flockLeft = false,
     ripples = [],
@@ -733,6 +735,7 @@ export function createLake(frame, summitMotion, lockedDepth) {
     const pulse = 1 - Math.exp(-seconds / 0.19);
     cruise += (clamp01(Math.abs(velocity) / 0.445) - cruise) * pulse;
     roll += (direction - roll) * pulse;
+    wakePhase = advanceWake(wakePhase, seconds, cruise);
   }
 
   const profile = document.querySelector('.profile');
@@ -1145,7 +1148,7 @@ export function createLake(frame, summitMotion, lockedDepth) {
       len = (58 + 94 * cruise) * Math.abs(roll);
     ctx.fillStyle = blue;
     for (let i = 0; i < 38; i++) {
-      const u = (i * 0.61803 + t * (0.56 + cruise * 0.4)) % 1;
+      const u = (i * 0.61803 + wakePhase) % 1;
       const length = 1.6 + Math.sin(i * 5) ** 2 * 6;
       const v = (i % 2 ? -1 : 1) * Math.pow(u, 0.81) * (6 + Math.sin(i * 9) * 2 + cruise * 4);
       ctx.globalAlpha = (1 - u) ** 1.27 * (0.65 + 0.23 * Math.cos(i * 53 + t * 3));
@@ -1333,7 +1336,7 @@ export function createLake(frame, summitMotion, lockedDepth) {
     return {
       ...sceneDimensions(),
       density: window.devicePixelRatio || 1,
-      t: clockT,
+      t: windTime(clockT * 0.001) * 1000,
       moonY: skyY(),
       r: radius(),
       scroll: scrollY,
@@ -1429,18 +1432,19 @@ export function createLake(frame, summitMotion, lockedDepth) {
     const x = skyX(),
       water = h - shore;
     const t = clockT * 0.001;
+    const swell = windTime(t);
     for (let j = 0; j < Math.min(bottom - shore, water * 0.85); j += dpr) {
       const f = j / water,
         k = j / dpr;
       const wave =
-        Math.sin(k * 1.75 + t * 2.5) + 0.7 * Math.sin(k * 0.72 - t * 3.2) + Math.sin(k * 7.21 + t * 1.1);
+        Math.sin(k * 1.75 + swell * 2.5) + 0.7 * Math.sin(k * 0.72 - swell * 3.2) + Math.sin(k * 7.21 + swell * 1.1);
       const skip = Math.floor((1.13 * f + wave * 0.066 * f) * shore);
       const y = Math.max(0, Math.min(shore - dpr, shore - skip - dpr));
-      ctx.globalAlpha = (0.64 + 0.17 * Math.sin(k * 6.52 + t * 3.5)) * (1 - f) ** 1.6;
+      ctx.globalAlpha = (0.64 + 0.17 * Math.sin(k * 6.52 + swell * 3.5)) * (1 - f) ** 1.6;
       ctx.drawImage(range, 0, y, w, dpr, Math.round(wave * (1 + f * 9) * dpr), shore + j, w, dpr);
       if (k % 3 !== 2) {
-        const a = Math.sin(k * 44.176 + t * 0.77),
-          b = Math.cos(k * 12.644 + t * 1.63);
+        const a = Math.sin(k * 44.176 + swell * 0.77),
+          b = Math.cos(k * 12.644 + swell * 1.63);
         ctx.fillStyle = blue;
         ctx.globalAlpha = (0.16 + 0.13 * b) * (1 - f) ** 1.45;
         const extent = radius() * (0.156 + 1.02 * f);
@@ -1449,7 +1453,7 @@ export function createLake(frame, summitMotion, lockedDepth) {
       }
     }
     ctx.globalAlpha = 1;
-    glints(ctx, sceneDimensions(), t, radius(), water);
+    glints(ctx, sceneDimensions(), swell, radius(), water);
     for (const ripple of ripples) {
       const f = clamp01((clockT - ripple.time) / 910);
       const size = shore * (0.035 + 0.25 * f);
@@ -1465,7 +1469,7 @@ export function createLake(frame, summitMotion, lockedDepth) {
     lightTrail(ctx, w, shore, sceneDepth, t, dpr, skyX(), skyY(), radius());
     wakes(ctx, w, shore, sceneDepth, t, dpr);
     birds(t);
-    vessel(t, blue);
+    vessel(swell, blue);
     foreground(t, water);
     drawSignals(t);
     if (bankWidth) {
