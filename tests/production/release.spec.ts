@@ -219,6 +219,17 @@ test('a retired per-language OpenMaus note URL lands on the merged page already 
   expect(await page.evaluate(() => localStorage.getItem('lang'))).toBe('en');
 });
 
+test('production prefetches same-site page links, not image links', async ({ page }) => {
+  for (const path of ['/', '/work/trivia-hub']) {
+    await page.goto(path, { waitUntil: 'domcontentloaded' });
+    const rules = await page.locator('head script[type="speculationrules"]').evaluateAll(scripts => scripts.map(s => JSON.parse(s.textContent ?? '')));
+    expect(rules).toEqual([{ prefetch: [{
+      where: { and: [{ href_matches: '/*' }, { not: { href_matches: '/images/*' } }] },
+      eagerness: 'moderate',
+    }] }]);
+  }
+});
+
 test('unknown error page is noindex without a canonical or OG URL to a gone path', async ({ page }) => {
   expect((await page.goto('/review-unknown-error-page'))?.status()).toBe(404);
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, follow');

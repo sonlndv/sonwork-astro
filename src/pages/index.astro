@@ -34,7 +34,10 @@ const notes = await Promise.all(
 const calendar = contributionYear(validateCalendar(snapshot));
 const { days, offset, columns } = calendar;
 const months = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
-const rules = JSON.stringify({ prefetch: [{ where: { href_matches: '/*' }, eagerness: 'moderate' }] });
+const rules = JSON.stringify({ prefetch: [{
+  where: { and: [{ href_matches: '/*' }, { not: { href_matches: '/images/*' } }] },
+  eagerness: 'moderate',
+}] });
 const description =
   'I studied finance and worked in venture capital. I helped acquire a 300-person distributor and now help run it. These are the tools, games and essays I’ve made along the way.';
 ---

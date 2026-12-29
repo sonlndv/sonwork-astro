@@ -13,10 +13,13 @@ for (const path of builtPages()) {
       await expect(page.locator('main')).toHaveCount(1);
     });
 
-    test('carries the one same-site prefetch rule', async ({ page }) => {
+    test('prefetches same-site page links, not image links', async ({ page }) => {
       await page.goto(path);
       const rules = await page.locator('head script[type="speculationrules"]').evaluateAll(scripts => scripts.map(s => JSON.parse(s.textContent ?? '')));
-      expect(rules).toEqual([{ prefetch: [{ where: { href_matches: '/*' }, eagerness: 'moderate' }] }]);
+      expect(rules).toEqual([{ prefetch: [{
+        where: { and: [{ href_matches: '/*' }, { not: { href_matches: '/images/*' } }] },
+        eagerness: 'moderate',
+      }] }]);
     });
 
     test('marks its section without marking a Contact destination as the current page', async ({ page }) => {
