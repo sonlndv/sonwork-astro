@@ -1,3 +1,6 @@
+export function terrainPlateWidth(width, depth, layer) {
+  return Math.max(width * (1.17 + 0.075 * layer), depth * 0.46 * 3.91);
+}
 export function clamp01(t) {
   return Math.min(1, Math.max(0, t));
 }
@@ -224,7 +227,7 @@ export function createPrints({ width: w, shore, depth, light, quick = false }, p
       stock = canvas(w, band);
     const ink = stock.getContext('2d', { willReadFrequently: true });
     plates.forEach((layer, i) => {
-      const width = Math.max(w * (1.17 + 0.075 * i), height * 3.91);
+      const width = terrainPlateWidth(w, depth, i);
       const offset = 0.24 + 0.062 * i;
       ink.globalAlpha = (i === 0 ? 0.87 : 1) * 0.88;
       ink.drawImage(layer, -(width - w) * offset, shore - height - top, width, height);
