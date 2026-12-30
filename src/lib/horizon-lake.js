@@ -486,7 +486,7 @@ export function createLake(frame, summitMotion, lockedDepth) {
     const pen = field.getContext('2d'),
       paper = document.createElement('canvas'),
       ctx = paper.getContext('2d');
-    let w, h, px, pale, blue, dim, ink, seed;
+    let w, h, px, pale, blue, dim, ink, seed, paperLight;
     const rand = () => speck(++seed),
       stroke = trace,
       block = wash;
@@ -648,14 +648,17 @@ export function createLake(frame, summitMotion, lockedDepth) {
       field.height = h * px;
       pen.scale(px, px);
       [ink, pale, blue, dim] = inks(light);
-      seed = 932;
       const k = Math.min(w / 426, h / 250);
       room.style.setProperty('--pane', k + 'px');
-      paper.width = field.width;
-      paper.height = field.height;
-      ctx.scale(px, px);
-      wash(ctx, 0, 0, w, h, ink);
-      readingRoom();
+      if (paper.width !== field.width || paper.height !== field.height || paperLight !== light) {
+        paper.width = field.width;
+        paper.height = field.height;
+        ctx.scale(px, px);
+        seed = 932;
+        wash(ctx, 0, 0, w, h, ink);
+        readingRoom();
+        paperLight = light;
+      }
       render();
     }
     function render(t = 0) {
@@ -664,6 +667,10 @@ export function createLake(frame, summitMotion, lockedDepth) {
       pen.drawImage(paper, 0, 0, w, h);
       roomLight(t);
     }
+    paper.addEventListener('contextrestored', () => {
+      paperLight = undefined;
+      rebuild();
+    });
     new ResizeObserver(rebuild).observe(field);
     return {
       render,
