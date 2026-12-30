@@ -1,6 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
+declare global {
+  interface Window {
+    readSceneProbe(): Promise<{ calls: number; waits: number }>;
+  }
+}
+
 const capture = JSON.parse(readFileSync('src/data/horizon-calendar.json', 'utf8'));
 const yearDays = capture.days.filter((day: { date: string }) => day.date.startsWith('2026-'));
 
@@ -43,6 +49,52 @@ test('the CV is one scroll with linked sections and a usable keyboard calendar',
   await expect(page.locator('[aria-current=location]')).toHaveAttribute('href', '#built');
   await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
   await expect(page.locator('[aria-current=location]')).toHaveAttribute('href', '#library');
+});
+
+test('reactivating Read at the top keeps the native transition without waiting for ink', async ({ page }) => {
+  await page.addInitScript(() => {
+    let calls = 0;
+    let waits = 0;
+    let transition: ViewTransition;
+    const start = document.startViewTransition.bind(document);
+    const listen = document.addEventListener.bind(document);
+    document.addEventListener = (...args: Parameters<typeof listen>) => {
+      if (args[0] === 'ink-ready') waits++;
+      listen(...args);
+    };
+    document.startViewTransition = (update) => {
+      calls++;
+      return (transition = start(update));
+    };
+    window.readSceneProbe = async () => {
+      await transition.finished;
+      return { calls, waits };
+    };
+  });
+  const scene = () => page.evaluate(() => window.readSceneProbe());
+  await page.goto('/');
+  await page.locator('#rest').click();
+  const read = page.locator('.mast [data-dest=writing]');
+  const about = page.locator('.mast [data-dest=about]');
+  await read.click();
+  expect(await scene()).toEqual({ calls: 1, waits: 1 });
+  await expect(about).toBeFocused();
+  const length = await page.evaluate(() => history.length);
+
+  await page.keyboard.press('Tab');
+  await expect(read).toBeFocused();
+  await page.keyboard.press('Enter');
+  expect(await scene()).toEqual({ calls: 2, waits: 1 });
+  await expect(about).toBeFocused();
+  await expect(read).toHaveAttribute('aria-current', 'page');
+  await expect(page).toHaveURL(/#writing$/);
+  expect(await page.evaluate(() => [scrollY, history.length])).toEqual([0, length]);
+
+  await page.evaluate(() => scrollTo({ top: 100, behavior: 'instant' }));
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
+  await read.click();
+  expect(await scene()).toEqual({ calls: 3, waits: 2 });
+  expect(await page.evaluate(() => scrollY)).toBe(0);
 });
 
 test('project and article readers return to the original link after Next', async ({ page }) => {

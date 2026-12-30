@@ -433,9 +433,13 @@ q('#earlier').innerHTML = q('#later').innerHTML = icon('left');
 try {
   light = localStorage.getItem('theme') === 'light';
 } catch {}
-function transitionScene(change) {
+let pendingScenes = 0;
+function transitionScene(change, canSkipInk) {
   if (!summitMotion.matches || !document.startViewTransition) return change();
+  const skipInk = pendingScenes === 0 && canSkipInk?.();
   const transition = document.startViewTransition(() => {
+    // The browser runs this later, after the old-root capture.
+    if (skipInk && pendingScenes === 1 && canSkipInk()) return change();
     const painted = new Promise((resolve) => {
       const done = () => {
         clearTimeout(timer);
@@ -448,6 +452,9 @@ function transitionScene(change) {
     change();
     return painted;
   });
+  pendingScenes++;
+  const settle = () => pendingScenes--;
+  transition.finished.then(settle, settle);
   transition.ready.catch(() => {});
   return transition.finished;
 }
@@ -565,6 +572,15 @@ function destination(key) {
   if (changed) followScroll();
 }
 
+function sameReadAtTop(view) {
+  return (
+    shelfView === view &&
+    location.hash === '#' + view &&
+    scrollY === 0 &&
+    document.body.matches('.shelf-page[data-shore=ready]:not(.reading,[data-flipping])')
+  );
+}
+
 for (const link of all('[data-dest]')) {
   const openView = () => {
     const writing = link.dataset.dest === 'writing';
@@ -585,7 +601,8 @@ for (const link of all('[data-dest]')) {
   link.onclick = (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
     e.preventDefault();
-    transitionScene(openView);
+    const view = shelfView;
+    transitionScene(openView, link === writingTab ? () => sameReadAtTop(view) : undefined);
   };
 }
 q('.destinations').onkeydown = (e) => {
