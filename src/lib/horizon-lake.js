@@ -1,5 +1,5 @@
 import { advanceWake, windTime } from './horizon-flow.js';
-import { renderSky } from './horizon-sky.js';
+import { fadedSkyKey, renderSky } from './horizon-sky.js';
 import { moonSize, moonCuts, valley, glints } from './horizon-moon.js';
 import { createWaterline } from './horizon-waterline.js';
 import { loadTerrain } from './horizon-layers.js';
@@ -1343,6 +1343,7 @@ export function createLake(frame, summitMotion, lockedDepth) {
     };
   }
   let sky,
+    acceptedFadedKey,
     skyChanged = false,
     pendingSky = false;
   function drawSky(shared) {
@@ -1519,8 +1520,11 @@ export function createLake(frame, summitMotion, lockedDepth) {
       if (clockT - lastSky >= 62 && scrollY < skyHeight) {
         lastSky = clockT;
         if (worker && !pendingSky) {
-          pendingSky = true;
-          worker.postMessage({ id: printId, sky: skyFrame() });
+          const frame = skyFrame();
+          if (!acceptedFadedKey || fadedSkyKey(frame) !== acceptedFadedKey) {
+            pendingSky = true;
+            worker.postMessage({ id: printId, sky: frame });
+          }
         }
         if (!worker) dirty = true;
       }
@@ -1593,6 +1597,7 @@ export function createLake(frame, summitMotion, lockedDepth) {
           pendingSky = false;
           sky?.close();
           sky = data.sky;
+          acceptedFadedKey = data.fadedKey;
           if (!paused && motionAllowed) skyChanged = true;
         };
         worker.onerror = worker.onmessageerror = fallback;
@@ -1664,6 +1669,7 @@ export function createLake(frame, summitMotion, lockedDepth) {
     const sampleHeight = Math.ceil(shore) + 2;
     if (range.height !== sampleHeight) range.height = sampleHeight;
     const job = { id: ++printId, width, shore, depth: sceneDepth, light };
+    acceptedFadedKey = undefined;
     pendingSky = false;
     if (stored.has(key)) {
       applyPrints({ ...job, ...stored.get(key) });

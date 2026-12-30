@@ -1,5 +1,5 @@
 import { createPrints } from './horizon-prints.js';
-import { renderSky } from './horizon-sky.js';
+import { fadedSkyKey, renderSky } from './horizon-sky.js';
 
 let layers;
 
@@ -12,7 +12,7 @@ self.onmessage = ({ data }) => {
   try {
     if (data.sky) {
       const sky = renderSky(data.sky).transferToImageBitmap();
-      self.postMessage({ id: data.id, sky }, [sky]);
+      self.postMessage({ id: data.id, sky, fadedKey: fadedSkyKey(data.sky) }, [sky]);
       if (!data.width) return;
     }
     const prints = createPrints(data, layers);
