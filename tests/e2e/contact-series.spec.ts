@@ -124,6 +124,7 @@ for (const theme of ['dark', 'light'] as const) {
     await expect(enImage).toBeVisible();
     await expect(viImage).toBeHidden();
     await expect.poll(() => enImage.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth === 1440 && el.naturalHeight === 1200)).toBe(true);
+    await expect(enImage).toHaveJSProperty('currentSrc', new URL('/images/openmaus-en-website-r10.webp', page.url()).href);
     await expect(page.locator('main button, main select, .draft-label, meta[name="robots"][content*="noindex"]')).toHaveCount(0);
     await expect(page.getByRole('navigation', { name: 'Note location', exact: true }).getByRole('link')).toHaveText(['Series', 'How I use OpenMaus']);
 
@@ -137,6 +138,7 @@ for (const theme of ['dark', 'light'] as const) {
     await expect(viImage).toBeVisible();
     await expect(enImage).toBeHidden();
     await expect.poll(() => viImage.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth === 1440 && el.naturalHeight === 1200)).toBe(true);
+    await expect(viImage).toHaveJSProperty('currentSrc', new URL('/images/openmaus-vi-website-r10.webp', page.url()).href);
 
     await page.getByRole('link', { name: 'Tất cả bài trong Cách mình dùng OpenMaus', exact: true }).click();
     await expect(page).toHaveURL(openMausPath);
