@@ -283,17 +283,27 @@ function current(t, day, fade) {
   c.globalAlpha = 1;
   c.globalCompositeOperation = 'source-over';
 }
-export function renderSky({ w, shore, dpr, depth, day, skyHeight, t, moonY, r, density, scroll }) {
+function skyKey({ w, shore, dpr, depth, day, skyHeight, density }) {
+  return [w, round(skyHeight * dpr), shore, depth, day, density, dpr].join();
+}
+function skyFade({ scroll, skyHeight }) {
+  return 1 - smooth((scroll - skyHeight * 0.52) / (skyHeight * 0.46));
+}
+export function fadedSkyKey(frame) {
+  if (skyFade(frame) === 0) return skyKey(frame);
+}
+export function renderSky(frame) {
+  const { w, shore, dpr, depth, day, skyHeight, t, moonY, r, density } = frame;
   const W = w / dpr,
     P = round(skyHeight * dpr),
     H = (P + shore) / dpr;
   if (!P || !W) return;
-  const next = [w, P, shore, depth, day, density, dpr].join();
+  const next = skyKey(frame);
   if (next !== key) {
     lastPhase = -1;
     prepare(W, H, P / dpr, depth / dpr, day, dpr, (P + moonY) / dpr, r / dpr, density);
     key = next;
   }
-  current(t, day, 1 - smooth((scroll - skyHeight * 0.52) / (skyHeight * 0.46)));
+  current(t, day, skyFade(frame));
   return plate;
 }

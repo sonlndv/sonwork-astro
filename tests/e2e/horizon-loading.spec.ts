@@ -7,6 +7,39 @@ test('the lake starts even if the calendar module is unavailable', async ({ page
   await expect(page.locator('#total')).toContainText('GitHub contributions');
 });
 
+test('the lake stops requesting the already-faded sky and resumes above the fade boundary', async ({ page }) => {
+  const requests: number[] = [];
+  await page.exposeFunction('recordSkyRequest', (scroll: number) => requests.push(scroll));
+  await page.addInitScript(() => {
+    Worker.prototype.postMessage = new Proxy(Worker.prototype.postMessage, {
+      apply(send, worker, args) {
+        const [job] = args;
+        if (job.sky && !job.width) {
+          void (window as unknown as { recordSkyRequest: (scroll: number) => Promise<void> })
+            .recordSkyRequest(job.sky.scroll);
+        }
+        return Reflect.apply(send, worker, args);
+      },
+    });
+  });
+  await page.goto('/');
+  await expect(page.locator('body')).toHaveAttribute('data-detail', 'full');
+  await expect.poll(() => requests.filter((y) => y === 0).length).toBeGreaterThan(1);
+
+  const plateau = await page.locator('.profile').evaluate((profile) => {
+    window.scrollTo({ top: profile.clientHeight - 2, behavior: 'instant' });
+    return window.scrollY;
+  });
+  await expect.poll(() => requests.filter((y) => y === plateau).length).toBeGreaterThan(0);
+  // Wait through several ordinary sky ticks, not just the time to produce one bitmap.
+  await page.waitForTimeout(500);
+  expect(requests.filter((y) => y === plateau)).toHaveLength(1);
+
+  const beforeReturn = requests.filter((y) => y === 0).length;
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await expect.poll(() => requests.filter((y) => y === 0).length).toBeGreaterThan(beforeReturn + 1);
+});
+
 test('the lake is drawn and steerable while the full terrain is downloading', async ({ page }) => {
   const terrain = /\/_astro\/(summits|woodland)\.[^.]+\.webp$/;
   const pending = new Set<string>();
