@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 const tools = JSON.parse(readFileSync('src/data/tools.json', 'utf8')) as { id: string; name: string }[];
 const snapshot = JSON.parse(readFileSync('src/data/github-contributions.json', 'utf8'));
 const retainedPaths = JSON.parse(readFileSync('src/data/retained-series-slugs.json', 'utf8')).map((slug: string) => `/series/${slug}`);
@@ -182,6 +183,19 @@ for (const width of [390, 1440]) for (const theme of ['dark', 'light'] as const)
     await context.close();
   });
 }
+test('the original terrain asset URLs still serve the original bytes', async ({ request }) => {
+  const originals = {
+    'summits.DBrnOR9K.webp': 'c4055e6471dd1fefc7e6a5b24581e0daec6dd12f8c838897abd8e9d7a1197a47',
+    'woodland.KFNCQyDm.webp': '25414a9373b3d619549124901c71601fe0d61a5d1c64e86f0cfb2d3ca17f9764',
+  };
+  for (const [name, digest] of Object.entries(originals)) {
+    const response = await request.get(`/_astro/${name}`);
+    expect(response.status()).toBe(200);
+    expect(response.headers()['content-type']).toBe('image/webp');
+    expect(createHash('sha256').update(await response.body()).digest('hex')).toBe(digest);
+  }
+});
+
 test('production excludes all three original draft posts and publishes exactly the Me note and the one logical OpenMaus note in RSS', async ({ request }) => {
   const note = 'the-joy-of-malleable-products.mdx';
   const files = readdirSync('src/content/posts').filter(f => f.endsWith('.mdx'));

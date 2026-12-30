@@ -2,7 +2,7 @@ import { advanceWake, windTime } from './horizon-flow.js';
 import { renderSky } from './horizon-sky.js';
 import { moonSize, moonCuts, valley, glints } from './horizon-moon.js';
 import { createWaterline } from './horizon-waterline.js';
-import { compactPlateLimit, loadTerrain, loadTerrainDetail } from './horizon-layers.js';
+import { loadTerrain } from './horizon-layers.js';
 import printWorkerUrl from './horizon-prints.worker.js?worker&url';
 import {
   blend,
@@ -14,7 +14,6 @@ import {
   inks,
   shoreInk,
   speck,
-  terrainPlateWidth,
   trace,
   wash,
 } from './horizon-prints.js';
@@ -1541,7 +1540,7 @@ export function createLake(frame, summitMotion, lockedDepth) {
   }
   const control = document.getElementById('helm'),
     rest = document.getElementById('rest');
-  let prints, worker, layers, loading, upgrade, requested, printTimeout;
+  let prints, worker, layers, loading, requested, printTimeout;
   const stored = new Map();
   let printId = 0;
   function applyPrints({ id, terrain, sun }) {
@@ -1601,7 +1600,7 @@ export function createLake(frame, summitMotion, lockedDepth) {
         worker = null;
       }
     }
-    await loadTerrain(prepareLayers, () => measureScene().compact);
+    await loadTerrain(prepareLayers);
   }
   async function prepareLayers(images) {
     if (worker) {
@@ -1620,15 +1619,6 @@ export function createLake(frame, summitMotion, lockedDepth) {
   const column = document.querySelector('.activity .heat');
   let bankWidth = 0,
     view = { lift: 0, visibleDepth: 0 };
-  function measureScene() {
-    const density = Math.max(1.5, window.devicePixelRatio || 1);
-    const renderDpr = Math.min(wide.matches ? 2 : density, 2, 3400 / c.clientWidth);
-    const width = Math.round(c.clientWidth * renderDpr);
-    const height = Math.round(surface.clientHeight * renderDpr);
-    const depth = Math.min(height, Math.round(lockedDepth() * renderDpr));
-    const compact = width > 0 && terrainPlateWidth(width, depth, 1) <= compactPlateLimit;
-    return { renderDpr, width, height, depth, compact };
-  }
   function size() {
     if (!c.clientWidth || !c.clientHeight) return;
     if (!layers) {
@@ -1637,14 +1627,13 @@ export function createLake(frame, summitMotion, lockedDepth) {
       });
       return;
     }
+    const density = Math.max(1.5, window.devicePixelRatio || 1);
+    dpr = Math.min(wide.matches ? 2 : density, 2, 3400 / c.clientWidth);
     skyHeight = profile.offsetHeight;
     frame.style.setProperty('--sky', skyHeight + 'px');
-    const { renderDpr, width, height, depth, compact } = measureScene();
-    // Keep the current plates on screen until the larger pair is ready.
-    if (layers.compact && !compact) upgrade ??= loadTerrainDetail(false).then(prepareLayers).catch(() => {});
-    dpr = renderDpr;
+    const width = Math.round(c.clientWidth * dpr);
     canvasHeight = Math.round((c.clientHeight - skyHeight) * dpr);
-    h = height;
+    h = Math.round(surface.clientHeight * dpr);
     bankWidth =
       wide.matches && !document.body.classList.contains('shelf-page')
         ? Math.max(0, Math.round((c.clientWidth - column.offsetWidth) / 2) - 7)
@@ -1653,7 +1642,7 @@ export function createLake(frame, summitMotion, lockedDepth) {
     const outputWidth = Math.round(c.clientWidth * outputDensity);
     const outputHeight = Math.round(c.clientHeight * outputDensity);
     banks.resize(bankWidth, frame.clientHeight - skyHeight, outputDensity);
-    sceneDepth = depth;
+    sceneDepth = Math.min(h, Math.round(lockedDepth() * dpr));
     shore = Math.round(sceneDepth * 0.72) + dpr * lakeTrim(h / dpr, sceneDepth / dpr);
     const geometry = [width, canvasHeight, outputWidth, outputHeight, h, bankWidth, sceneDepth, light].join();
     if (geometry === requested?.geometry && layers === requested.layers) return;
@@ -1662,7 +1651,7 @@ export function createLake(frame, summitMotion, lockedDepth) {
       sky?.close();
       sky = null;
     }
-    const key = geometry + (layers.quick ? 'q' : layers.compact ? 'c' : 'd');
+    const key = geometry + (layers.quick ? 'q' : 'd');
     requested = { geometry, layers, key };
     if (width !== w) {
       meteors = [];
