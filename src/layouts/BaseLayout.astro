@@ -19,7 +19,10 @@ const nav = [
   { href: 'mailto:son@sonwork.org', label: 'Contact', labelVi: 'Liên hệ' },
 ];
 const current = (href: string) => path === href || path.startsWith(`${href}/`);
-const speculationRules = JSON.stringify({ prefetch: [{ where: { href_matches: '/*' }, eagerness: 'moderate' }] });
+const speculationRules = JSON.stringify({ prefetch: [{
+  where: { and: [{ href_matches: '/*' }, { not: { href_matches: '/images/*' } }] },
+  eagerness: 'moderate',
+}] });
 ---
 <!doctype html>
 <html lang="en">
