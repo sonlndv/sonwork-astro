@@ -13,7 +13,7 @@ With Blood on PATH, `node blood/build.mjs` without flags produces a separate loc
 ## Trace an article
 
 1. `content.mjs` filters drafts, pairs the English and Vietnamese files by topic, and converts the supported subset of trusted MDX without evaluating expressions. The adapter rejects public posts until a writing route is implemented.
-2. `assets.mjs` uses Vite and the Astro compiler to bundle the existing browser scripts, images and styles. It embeds the compiled homepage stylesheet to avoid blocking early terrain requests. This costs about 18 KB more on visits with cached assets and fresh HTML.
+2. `assets.mjs` uses Vite and the Astro compiler to bundle the existing browser scripts, images and styles. It embeds the compiled homepage stylesheet to avoid blocking early terrain requests. This costs about 18 KB more on visits with cached assets and fresh HTML. It also embeds the theme and language toggle script in every page, as Astro does, which saves a request and adds under 1 KB to each document.
 3. `site/main.blood` decodes the build record. `site/layout.blood` handles navigation and escaping. `site/series.blood` renders both languages on one page and emits a single feed entry. The file writer uses atomic replacement without per-file durability flushes for rebuildable output only.
 
 Run `npm run test:parity` to compare fresh Astro and Blood release builds in a temporary directory. The gate checks HTML routes, RSS, redirects, headers, and browser state at mobile and desktop widths. Run `npm run test:parity -- --screenshots` for an exact pixel comparison. Homepage terrain rendering can vary with timing, so CI gates on the route, file and browser-state checks.
