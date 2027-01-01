@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, symlinkSync, writeFileSync, readFileSync, existsSync, rmSync, renameSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { cleanupStages, swapOutput } from '../../blood/build.mjs';
+import { acquireLock, cleanupStages, swapOutput } from '../../blood/build.mjs';
 
 test('cleanup removes only unprotected real stage directories', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'blood-build-'));
@@ -30,4 +30,19 @@ test('failed swap restores prior output and rethrows original error', (t) => {
   }), (error) => error === failure);
   assert.equal(readFileSync(join(output, 'index'), 'utf8'), 'old');
   assert.equal(existsSync(previous), false);
+});
+
+test('a live build holds the lock; a lock left by a dead process is taken over', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'blood-lock-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const lock = join(root, 'build.lock');
+  acquireLock(lock, 111, () => true);
+  assert.throws(() => acquireLock(lock, 222, () => true), /pid 111/);
+  assert.equal(readFileSync(join(lock, 'pid'), 'utf8'), '111');
+  acquireLock(lock, 222, () => false);
+  assert.equal(readFileSync(join(lock, 'pid'), 'utf8'), '222');
+  // A lock directory without a readable owner is stale too.
+  rmSync(join(lock, 'pid'));
+  acquireLock(lock, 333, () => true);
+  assert.equal(readFileSync(join(lock, 'pid'), 'utf8'), '333');
 });

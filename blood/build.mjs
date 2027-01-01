@@ -34,6 +34,29 @@ export function cleanupStages(cache, prototypeLink, keep = []) {
   }
 }
 
+// The lock records its owner so a build that was interrupted (Ctrl-C, a killed CI step)
+// cannot block every later build: a lock whose process is gone is taken over.
+export function acquireLock(lock, pid = process.pid, alive = isAlive) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      mkdirSync(lock);
+      writeFileSync(join(lock, 'pid'), String(pid));
+      return;
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+      let owner = NaN;
+      try { owner = Number(readFileSync(join(lock, 'pid'), 'utf8')); } catch {}
+      if (Number.isInteger(owner) && owner > 0 && alive(owner)) throw Error(`Another build (pid ${owner}) holds ${lock}`);
+      rmSync(lock, { recursive: true, force: true });
+    }
+  }
+  throw Error(`Could not acquire ${lock}`);
+}
+
+function isAlive(pid) {
+  try { process.kill(pid, 0); return true; } catch (error) { return error.code === 'EPERM'; }
+}
+
 export function swapOutput(dest, output, previous, rename = renameSync) {
   const prior = lstatSync(output, { throwIfNoEntry: false });
   if (prior && !prior.isDirectory()) throw Error('Expected a regular dist directory');
@@ -56,10 +79,7 @@ if (production) publicationScope();
 mkdirSync('blood/.cache', { recursive: true });
 // An exclusive directory lock prevents overlapping builds from deleting each other's stages.
 const lock = 'blood/.cache/build.lock';
-try { mkdirSync(lock); } catch (error) {
-  if (error.code === 'EEXIST') throw Error('A build is running or blood/.cache/build.lock is stale');
-  throw error;
-}
+acquireLock(lock);
 let stage;
 let preserveStage = false;
 try {
