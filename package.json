@@ -18,6 +18,7 @@
     "astro": "astro",
     "prebuild": "node scripts/assert-release-env.mjs",
     "test:unit": "node --test tests/unit/*.test.mjs blood/tests/content.test.mjs",
+    "test:parity": "node blood/tests/parity.mjs",
     "test:worker": "node scripts/test-worker.mjs",
     "test:production": "node scripts/test-worker.mjs --from-preview --browser",
     "verify:release": "node scripts/verify-release.mjs"
