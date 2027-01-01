@@ -1,6 +1,6 @@
 import { build } from 'vite';
 import { transform } from '@astrojs/compiler-rs';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 
@@ -54,12 +54,17 @@ export async function bundle(outDir) {
   const portrait = readFileSync('src/assets/son-274.webp');
   const url = '/_astro/son-274.' + createHash('sha256').update(portrait).digest('hex').slice(0, 12) + '.webp';
   writeFileSync(outDir + url, portrait);
+  // Every page needs the theme and language toggles, so their small module is embedded like Astro does.
+  const controlsFile = outDir + find('controls', 'js');
+  const controls = readFileSync(controlsFile, 'utf8').trim();
+  if (/<\/script|<!--|\{\{|\b(?:import|export)\b/i.test(controls)) throw Error('Controls script cannot be embedded safely');
+  rmSync(controlsFile);
   const css = ['fonts', 'global'].map((name) => readFileSync(`src/styles/${name}.css`, 'utf8')).join('\n');
   return {
     home: find('home', 'js'),
     style,
     profile: find('profile', 'js'),
-    controls: find('controls', 'js'),
+    controls,
     portrait: url,
     phone: find('phone-1', 'webp'),
     summits: find('summits-preview', 'webp'),
