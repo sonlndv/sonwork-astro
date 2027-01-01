@@ -9,7 +9,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { HEADER, readRedirectMap, currentRouteOverride, currentRedirects } from './redirect-map.mjs';
-import { renderRedirects, samePage, twinOf, privateRoute, legacySuffixLang } from './redirects-file.mjs';
+import { renderRedirects, redirectRules, samePage, twinOf, privateRoute } from './redirects-file.mjs';
 
 const dist = resolve(process.argv[2] ?? 'dist');
 const STATUSES = new Set(['301', '410', 'none']);
@@ -85,10 +85,10 @@ if (!existsSync(redirectsFile)) {
     if (!servedBy(to)) errors.push(`${where}: ${from} -> ${to}: target is not a page in the build (would 404)`);
   }
   ruleCount = rules.size;
+  const expectedRules = new Map(redirectRules(rows).map(({ from, to }) => [from, to]));
   const explicit = new Set(rows.filter((r) => r.status === '301').map((r) => r.old_path));
-  for (const { from, to } of currentRedirects) {
-    const lang = legacySuffixLang(from);
-    const expected = lang ? `${to}?lang=${lang}` : to;
+  for (const { from } of currentRedirects) {
+    const expected = expectedRules.get(from);
     if (rules.get(from) !== expected) errors.push(`_redirects: approved content move ${from} -> ${expected} is missing`);
   }
   for (const { old_path: oldPath, new_path: newPath, status } of rows) {
@@ -103,9 +103,10 @@ if (!existsSync(redirectsFile)) {
       if (rules.has(oldPath)) errors.push(`_redirects: ${oldPath} is a ${status}/Worker-handled row and must not be redirected`);
       continue;
     }
-    if (!samePage(oldPath, newPath) && rules.get(oldPath) !== newPath) errors.push(`_redirects: ${oldPath} -> ${newPath} is missing`);
+    const expected = expectedRules.get(oldPath);
+    if (!samePage(oldPath, newPath) && rules.get(oldPath) !== expected) errors.push(`_redirects: ${oldPath} -> ${expected} is missing`);
     const twin = twinOf(oldPath);
-    if (twin && !samePage(twin, newPath) && !explicit.has(twin) && rules.get(twin) !== newPath) errors.push(`_redirects: twin ${twin} -> ${newPath} is missing`);
+    if (twin && !samePage(twin, newPath) && !explicit.has(twin) && rules.get(twin) !== expectedRules.get(twin)) errors.push(`_redirects: twin ${twin} -> ${expectedRules.get(twin)} is missing`);
   }
 }
 

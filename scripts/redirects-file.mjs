@@ -1,5 +1,5 @@
 // Generate ordinary 301 rules. The Worker handles 410s and private-query redirects.
-import { readRedirectMap, currentRouteOverride, currentRedirects } from './redirect-map.mjs';
+import { readRedirectMap, currentRouteOverride, currentRedirects, flattenRedirects } from './redirect-map.mjs';
 
 export const REDIRECTS_HEADER = [
   '# Generated from library/redirect-map.csv by scripts/redirects-file.mjs. Do not edit.',
@@ -19,7 +19,7 @@ export const twinOf = (path) => (path.length > 1 && path.endsWith('/') ? path.sl
 export const legacySuffixLang = (path) =>
   /-vi(?:\/|\.html)?$/.test(path) ? 'vi' : /-en(?:\/|\.html)?$/.test(path) ? 'en' : undefined;
 
-export function redirectRules(rows = readRedirectMap().rows) {
+export function unflattenedRedirectRules(rows = readRedirectMap().rows) {
   const rules = [];
   const seen = new Set();
   const add = (from, to) => {
@@ -41,6 +41,11 @@ export function redirectRules(rows = readRedirectMap().rows) {
   const exact = rules.filter((rule) => !isPattern(rule));
   const patterns = rules.filter(isPattern).sort((a, b) => b.from.length - a.from.length);
   return [...exact, ...patterns];
+}
+
+/** @returns {{from: string, to: string, status: number}[]} */
+export function redirectRules(rows) {
+  return flattenRedirects(unflattenedRedirectRules(rows));
 }
 
 export function renderRedirects(rows) {

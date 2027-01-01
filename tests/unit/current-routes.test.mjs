@@ -9,7 +9,7 @@ test('only the reclaimed Series index stops redirecting; legacy child and privat
   const rows = [row('/series/', '/writing'), row('/series', '/writing'), row('/series/building-perfeat/', '/writing'), row('/series-extra/', '/writing'), row('/book/', '/about'), row('/api/old', '', '410')];
   const rules = redirectRules(rows);
   assert.equal(rules.some(r => r.from === '/series' || r.from === '/series/'), false);
-  for (const path of ['/series/building-perfeat/', '/series/building-perfeat', '/series-extra/', '/series-extra']) assert.equal(rules.find(r => r.from === path)?.to, '/writing');
+  for (const path of ['/series/building-perfeat/', '/series/building-perfeat', '/series-extra/', '/series-extra']) assert.equal(rules.find(r => r.from === path)?.to, '/series');
   assert.equal(rules.some(r => r.from.startsWith('/book') || r.from.startsWith('/api')), false);
   const runtime = runtimeRoutes(rows);
   assert.equal(runtime.some(r => r.path === '/series' || r.path === '/series/'), false);
@@ -23,7 +23,7 @@ test('historical CSV is retained, while its reclaimed index cannot enter emitted
   assert.equal(redirectRules(rows).some(r => r.from === '/series' || r.from === '/series/'), false);
   assert.equal(runtimeRoutes(rows).some(r => r.path === '/series/'), false);
   for (const path of ['/series/solo-by-design/', '/series/from-the-desk/', '/series/life-book/', '/series/experiences/', '/series/human/']) {
-    assert.equal(runtimeRoutes(rows).find(r => r.path === path)?.target, '/writing');
+    assert.equal(runtimeRoutes(rows).find(r => r.path === path)?.target, '/series');
   }
 });
 test('retired Writing URLs redirect to Series and the approved nested note in both routing projections', () => {
