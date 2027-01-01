@@ -31,6 +31,16 @@
     "astro": "^7.4.13"
   },
   "devDependencies": {
+    "@astrojs/compiler-rs": "0.5.3",
+    "esbuild": "0.28.2",
+    "github-slugger": "2.0.0",
+    "glob": "14.0.6",
+    "hast-util-to-html": "9.0.7",
+    "miniflare": "5.20261119.0-beta",
+    "satteri": "0.10.5",
+    "sharp": "0.35.5",
+    "vite": "8.3.8",
+    "yaml": "2.9.1",
     "@astrojs/check": "^0.9.10",
     "@axe-core/playwright": "^4.14.0",
     "@lhci/cli": "^0.16.1",
