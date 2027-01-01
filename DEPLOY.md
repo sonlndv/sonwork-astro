@@ -16,6 +16,7 @@ Use Node >=22.23.4 (the patched Astro toolchain's minimum):
 npm ci
 npx playwright install chromium
 npm run check
+npm run test:parity
 npm test
 npm run build
 ARTIFACT_ROOT="$(mktemp -d "${TMPDIR:?Set a safe artifact workspace}/sonwork-artifact.XXXXXXXX")"

@@ -33,6 +33,7 @@ jobs:
           path: blood/.cache/compiler-*
           key: blood-compiler-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('blood/compiler.mjs') }}
       - run: npm run check
+      - run: npm run test:parity
       - run: npm test
       - name: Guard production rebuild and verify the exact deployment artifact
         run: npm run test:production -- --use-preview --artifact-output "$RUNNER_TEMP/sonwork-production"
