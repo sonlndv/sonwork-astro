@@ -11,6 +11,14 @@ const QUERY = `query Calendar($from: DateTime!, $to: DateTime!) {
     contributionCalendar { totalContributions weeks { contributionDays { date contributionCount contributionLevel } } }
   } }
 }`;
+// A failed refresh logs only these fixed strings or an HTTP status. Anything else
+// an error carries could echo the credential or upstream data, so it never leaves.
+const LOGGED_MESSAGES = new Set(['Provider timeout', 'Provider response too large', 'Missing provider body', 'Invalid provider result', 'Invalid provider calendar', 'Invalid provider week', 'Invalid provider day', 'Invalid provider count']);
+const LOGGED_NAMES = new Set(['AbortError', 'NetworkError', 'RangeError', 'SyntaxError', 'TimeoutError', 'TypeError']);
+function failureReason(error) {
+  if (LOGGED_MESSAGES.has(error?.message)) return error.message;
+  return LOGGED_NAMES.has(error?.name) ? error.name : 'Error';
+}
 function windowAt(now) {
   const through = new Date(now).toISOString().slice(0, 10);
   return { from: new Date(Date.parse(through + 'T00:00:00Z') - 364 * DAY).toISOString().slice(0, 10), through };
@@ -53,7 +61,7 @@ async function boundedJson(response) {
 
 // Shared provider/projection/cache/error path used by Worker and private Node adapter.
 // No credential is read here from build env, disk, CLI auth or browser input.
-export function createCalendarService({ token, fetchImpl = globalThis.fetch, now = Date.now, timeoutMs = 8000 } = {}) {
+export function createCalendarService({ token, fetchImpl = globalThis.fetch, now = Date.now, timeoutMs = 8000, warn = (line) => console.warn(line) } = {}) {
   validateCalendar(fallbackSnapshot);
   let lastGood; let fetchedAt = 0; let retryAt = 0; let inFlight;
   const envelope = (mode) => {
@@ -61,7 +69,7 @@ export function createCalendarService({ token, fetchImpl = globalThis.fetch, now
     return { calendar: structuredClone(calendar), meta: { mode, fetchedAt: calendar.retrievedAt, stale: mode === 'stale' || mode === 'snapshot', source: lastGood ? 'github-graphql' : 'public-profile-snapshot' } };
   };
   async function refresh() {
-    const controller = new AbortController(); let timer;
+    const controller = new AbortController(); let timer; let failedStatus;
     try {
       const operation = (async () => {
         const requestedAt = now();
@@ -74,8 +82,11 @@ export function createCalendarService({ token, fetchImpl = globalThis.fetch, now
           body: JSON.stringify({ query: QUERY, variables: { from: range.from + 'T00:00:00Z', to: range.through + 'T23:59:59Z' } }),
         });
         if (!response.ok) {
+          failedStatus = response.status;
           const seconds = Number(response.headers.get('retry-after'));
-          const reset = Number(response.headers.get('x-ratelimit-reset')) * 1000;
+          // GitHub sends the reset time on most responses; it only means "wait" when limited.
+          const limited = failedStatus === 429 || (failedStatus === 403 && response.headers.get('x-ratelimit-remaining') === '0');
+          const reset = limited ? Number(response.headers.get('x-ratelimit-reset')) * 1000 : 0;
           retryAt = Math.max(now() + 60_000, Number.isFinite(seconds) && seconds > 0 ? now() + Math.min(seconds, 86_400) * 1000 : 0, Number.isFinite(reset) && reset > now() ? Math.min(reset, now() + DAY) : 0);
           throw new Error('Provider unavailable');
         }
@@ -84,8 +95,9 @@ export function createCalendarService({ token, fetchImpl = globalThis.fetch, now
       const timeout = new Promise((_, reject) => { timer = setTimeout(() => { controller.abort(); reject(new Error('Provider timeout')); }, timeoutMs); });
       lastGood = await Promise.race([operation, timeout]); fetchedAt = now(); retryAt = 0;
       return envelope('fresh');
-    } catch {
+    } catch (error) {
       retryAt = Math.max(retryAt, now() + 60_000);
+      warn(`[github-calendar] refresh failed: ${failedStatus ?? failureReason(error)}`);
       return envelope(lastGood ? 'stale' : 'snapshot');
     } finally { clearTimeout(timer); }
   }
