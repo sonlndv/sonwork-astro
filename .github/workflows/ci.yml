@@ -34,7 +34,10 @@ jobs:
           key: blood-compiler-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('blood/compiler.mjs') }}
       - run: npm run check
       - run: npm run test:parity
-      - run: npm test
+      - run: npm run test:unit
+      - run: npm run build:preview
+      - run: npm run test:redirects
+      - run: npm run test:links
       - name: Guard production rebuild and verify the exact deployment artifact
         run: npm run test:production -- --use-preview --artifact-output "$RUNNER_TEMP/sonwork-production"
       - name: Record verified toolchain
@@ -54,11 +57,57 @@ jobs:
           path: |
             playwright-report/
             test-results/
-            .lighthouseci/
+          retention-days: 7
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      ASTRO_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build:preview
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-reports
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
+  lighthouse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      ASTRO_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build:preview
+      - run: npm run test:lh
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: lighthouse-reports
+          path: .lighthouseci/
+          include-hidden-files: true
           retention-days: 7
 
   deploy:
-    needs: test
+    needs: [test, e2e, lighthouse]
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 15

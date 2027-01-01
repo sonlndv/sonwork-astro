@@ -10,7 +10,8 @@ const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
 test('calendar secret is exposed only to the main-only native deploy action', () => {
   const [validation, deployment] = workflow.split('\n  deploy:\n');
   assert.doesNotMatch(validation, /SONWORK_GITHUB_CALENDAR_TOKEN|GITHUB_CALENDAR_TOKEN/);
-  assert.match(deployment, /needs: test/);
+  // Deployment waits for every gate job, not only the one that builds the artifact.
+  assert.match(deployment, /^    needs: \[test, e2e, lighthouse\]$/m);
   assert.match(deployment, /if: github.ref == 'refs\/heads\/main'/);
   assert.match(deployment, /cancel-in-progress: false/);
   const action = deployment.split('      - name: Deploy the verified bundle without rebuilding\n')[1].split('      - name:')[0];
