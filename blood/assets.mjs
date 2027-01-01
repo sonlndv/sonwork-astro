@@ -1,5 +1,6 @@
 import { build } from 'vite';
 import { transform } from '@astrojs/compiler-rs';
+import { transform as minifyCss } from 'lightningcss';
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -59,7 +60,13 @@ export async function bundle(outDir) {
   const controls = readFileSync(controlsFile, 'utf8').trim();
   if (/<\/script|<!--|\{\{|\b(?:import|export)\b/i.test(controls)) throw Error('Controls script cannot be embedded safely');
   rmSync(controlsFile);
-  const css = ['fonts', 'global'].map((name) => readFileSync(`src/styles/${name}.css`, 'utf8')).join('\n');
+  // Minified one file at a time and joined by a newline, which gives the same bytes as Astro's inline stylesheet.
+  const css = ['fonts', 'global']
+    .map((name) => {
+      const filename = `src/styles/${name}.css`;
+      return minifyCss({ filename, code: readFileSync(filename), minify: true }).code.toString();
+    })
+    .join('\n');
   return {
     home: find('home', 'js'),
     style,
