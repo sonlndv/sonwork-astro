@@ -91,6 +91,64 @@ test('upstream body-stall timeout aborts transport and oversized chunked body is
   assert.equal((await oversized.read()).meta.mode, 'snapshot'); assert.equal(cancelled, true);
 });
 
+// Reads at `wait - 1` must stay cooled down; reads at `wait` must reach the provider again.
+async function assertRetryAfter(status, headers, wait) {
+  let now = clock; let calls = 0;
+  const service = createCalendarService({ token, now: () => now, warn: () => {}, fetchImpl: async () => { calls++; return new Response(null, { status, headers }); } });
+  await service.read(); assert.equal(calls, 1);
+  now = clock + wait - 1; await service.read(); assert.equal(calls, 1, 'retried too early');
+  now = clock + wait; await service.read(); assert.equal(calls, 2, 'retried too late');
+}
+const HOUR = 3_600_000;
+const resetIn = ms => String((clock + ms) / 1000);
+
+for (const [name, status, headers, wait] of [
+  ['502 ignores a distant reset', 502, { 'x-ratelimit-reset': resetIn(HOUR), 'x-ratelimit-remaining': '0' }, 60_000],
+  ['403 with quota left ignores reset', 403, { 'x-ratelimit-reset': resetIn(HOUR), 'x-ratelimit-remaining': '42' }, 60_000],
+  ['403 without a remaining count ignores reset', 403, { 'x-ratelimit-reset': resetIn(HOUR) }, 60_000],
+  ['429 waits until reset', 429, { 'x-ratelimit-reset': resetIn(HOUR) }, HOUR],
+  ['403 with no quota waits until reset', 403, { 'x-ratelimit-reset': resetIn(HOUR), 'x-ratelimit-remaining': '0' }, HOUR],
+  ['reset is capped at one day', 429, { 'x-ratelimit-reset': resetIn(72 * HOUR) }, 24 * HOUR],
+  ['a past reset keeps the floor', 429, { 'x-ratelimit-reset': resetIn(-HOUR) }, 60_000],
+  ['larger retry-after beats reset', 429, { 'retry-after': '7200', 'x-ratelimit-reset': resetIn(HOUR) }, 2 * HOUR],
+  ['larger reset beats retry-after', 429, { 'retry-after': '120', 'x-ratelimit-reset': resetIn(HOUR) }, HOUR],
+  ['retry-after applies to any failure', 502, { 'retry-after': '120', 'x-ratelimit-reset': resetIn(HOUR) }, 120_000],
+  ['403 retry-after with quota left', 403, { 'retry-after': '120', 'x-ratelimit-reset': resetIn(HOUR), 'x-ratelimit-remaining': '42' }, 120_000],
+  ['retry-after is capped at one day', 429, { 'retry-after': '999999' }, 24 * HOUR],
+  ['a short retry-after keeps the floor', 429, { 'retry-after': '1' }, 60_000],
+]) test(`back-off: ${name}`, () => assertRetryAfter(status, headers, wait));
+
+test('a failed refresh warns once per cooldown with the status and nothing from the exchange', async () => {
+  let now = clock; const lines = [];
+  const service = createCalendarService({ token, now: () => now, warn: (...args) => lines.push(args), fetchImpl: async () => new Response('body-sentinel', { status: 401, headers: { 'x-sentinel': 'header-sentinel' } }) });
+  await Promise.all([service.read(), service.read()]); await service.read();
+  assert.deepEqual(lines, [['[github-calendar] refresh failed: 401']]);
+  now += 60_000; await service.read(); assert.equal(lines.length, 2);
+});
+
+for (const [name, fetchImpl, reason] of [
+  ['timeout', () => new Promise(() => {}), 'Provider timeout'],
+  ['transport error', async () => { throw new TypeError(`${token} header-sentinel`); }, 'TypeError'],
+  ['unrecognised error name', async () => { throw Object.assign(new Error(token), { name: token }); }, 'Error'],
+  ['non-error rejection', async () => { throw token; }, 'Error'],
+  ['invalid JSON', async () => new Response(`${token} body-sentinel`), 'SyntaxError'],
+  ['GraphQL error', async () => Response.json({ errors: [{ message: token }] }), 'Invalid provider result'],
+  ['oversized body', async () => new Response('x'.repeat(129 * 1024)), 'Provider response too large'],
+]) test(`warning for ${name} is a fixed safe line`, async () => {
+  const lines = [];
+  await createCalendarService({ token, now: () => clock, timeoutMs: 5, fetchImpl, warn: line => lines.push(line) }).read();
+  assert.deepEqual(lines, [`[github-calendar] refresh failed: ${reason}`]);
+});
+
+test('success and a missing credential never warn; the default logger is console.warn', async t => {
+  const spy = t.mock.method(console, 'warn', () => {});
+  await createCalendarService({ token, now: () => clock, fetchImpl: async () => Response.json(fixture()) }).read();
+  await createCalendarService({ now: () => clock }).read();
+  assert.equal(spy.mock.callCount(), 0);
+  await createCalendarService({ token, now: () => clock, fetchImpl: async () => new Response(null, { status: 502 }) }).read();
+  assert.deepEqual(spy.mock.calls.map(call => call.arguments), [['[github-calendar] refresh failed: 502']]);
+});
+
 test('HTTP contract rejects method/query before provider and HEAD has no body', async () => {
   const service = createCalendarService();
   for (const [method, query, status] of [['POST', '', 405], ['GET', '?login=someone-else', 400], ['GET', '?upstream=https://example.invalid', 400]]) {
