@@ -30,6 +30,38 @@ export const currentRedirects = [
   ['/series/how-i-use-openmaus/openmaus-explained-vi', '/series/how-i-use-openmaus/openmaus-explained'],
 ].flatMap(([from, to]) => [from, `${from}/`, `${from}.html`].map(path => ({ from: path, to })));
 
+// Resolve with the same exact-before-pattern precedence as the generated tables.
+// A normalized self-route in the Worker is a canonical asset, not another hop.
+export function flattenRedirects(rules, { normalize = path => path, maxDepth = 128 } = {}) {
+  const exact = new Map();
+  const patterns = [];
+  for (const rule of rules) {
+    if (rule.from.endsWith('*')) patterns.push(rule);
+    else exact.set(normalize(rule.from), rule);
+  }
+  patterns.sort((a, b) => b.from.length - a.from.length);
+  return rules.map(rule => {
+    if (rule.status !== 301) return { ...rule };
+    let target = rule.to;
+    const seen = new Set([normalize(rule.from)]);
+    for (let depth = 0; depth < maxDepth; depth++) {
+      const url = new URL(target, 'https://redirect.invalid');
+      const path = normalize(url.pathname);
+      const next = exact.get(path) ?? patterns.find(item => url.pathname.startsWith(item.from.slice(0, -1)));
+      if (!next || next.status !== 301) return { ...rule, to: target };
+      if (next.from !== next.to && normalize(next.from) === normalize(next.to)) return { ...rule, to: target };
+      if (seen.has(path)) throw new Error(`Redirect cycle at ${path} (from ${rule.from})`);
+      seen.add(path);
+      // Query-bearing intermediate redirects can depend on host-specific query
+      // semantics; refuse to silently change their behaviour.
+      if (url.search || url.hash || /[?#]/.test(next.to) || next.to.includes(':splat'))
+        throw new Error(`Cannot safely flatten redirect ${rule.from} via ${target}`);
+      target = next.to;
+    }
+    throw new Error(`Redirect depth exceeded for ${rule.from}`);
+  });
+}
+
 // Minimal RFC 4180 parser: quoted fields, doubled quotes, commas and newlines in quotes.
 export function parseCsv(text) {
   const rows = [];

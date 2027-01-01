@@ -5,7 +5,8 @@ import { createHash } from 'node:crypto';
 import { writeFileSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { readRedirectMap, samplePath, currentRouteOverride, currentRedirects } from './redirect-map.mjs';
-import { legacySuffixLang } from './redirects-file.mjs';
+import { legacySuffixLang, redirectRules } from './redirects-file.mjs';
+import { runtimeRoutes } from './runtime-routes.mjs';
 
 // Node fetch overwrites Sec-Fetch-Mode with cors. Use HTTP directly so the
 // navigation gate exercises the same routing header a browser actually sends.
@@ -296,6 +297,8 @@ export async function verifyRelease(base, expectedSha, output) {
   for (const body of css) for (const [, path] of body.matchAll(/url\(["']?(\/fonts\/[^)"']+)["']?\)/g)) {
     await check(`font ${path}`, async () => { const r = await get(path); assert.equal(r.status, 200); assert.match(r.headers.get('content-type'), /font|octet-stream/); });
   }
+  // Legacy redirects are generated in one hop: expect the final destination, not the CSV's intermediate page.
+  const oneHop = new Map([...runtimeRoutes().filter(r => r.status === 301).map(r => [r.path, r.target]), ...redirectRules().map(r => [r.from, r.to])]);
   for (const row of readRedirectMap().rows) {
     const path = samplePath(row.old_path);
     const variants = path.endsWith('/') && path !== '/' ? [path, path.slice(0, -1)] : [path];
@@ -316,7 +319,8 @@ export async function verifyRelease(base, expectedSha, output) {
         // /about/ is a canonical slash normalization by the asset host (307).
         const same = variant.replace(/\/$/, '') === row.new_path.replace(/\/$/, '');
         assert.ok((same ? [200, 301, 307, 308] : [301]).includes(response.status));
-        if (response.status !== 200) assert.equal(new URL(response.headers.get('location'), base).pathname, row.new_path);
+        const target = oneHop.get(variant) ?? oneHop.get(row.old_path) ?? row.new_path;
+        if (response.status !== 200) assert.equal(new URL(response.headers.get('location'), base).pathname, new URL(target, base).pathname);
         assert.equal((await follow(variant)).status, 200);
       } else assert.equal((await follow(variant)).status, 200);
     });

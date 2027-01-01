@@ -36,37 +36,37 @@
   },
   {
     "path": "/readings/",
-    "target": "/writing",
+    "target": "/series",
     "status": 301
   },
   {
     "path": "/readings/2026-09-03-agent-identity-infrastructure/",
-    "target": "/writing",
+    "target": "/series",
     "status": 301
   },
   {
     "path": "/readings/2026-09-03-clear-reusable-identity/",
-    "target": "/writing",
+    "target": "/series",
     "status": 301
   },
   {
     "path": "/readings/2026-09-03-india-identity-stack/",
-    "target": "/writing",
+    "target": "/series",
     "status": 301
   },
   {
     "path": "/readings/2026-09-03-trust-layer-profit-pools/",
-    "target": "/writing",
+    "target": "/series",
     "status": 301
   },
   {
     "path": "/readings/2026-09-01-financial-escalation/",
-    "target": "/writing",
+    "target": "/series",
     "status": 301
   },
   {
     "path": "/readings/2026-09-01-kiem-chung-thuc-te/",
-    "target": "/writing",
+    "target": "/series",
     "status": 301
   },
   {
@@ -166,22 +166,22 @@
   },
   {
     "path": "/p/*",
-    "target": "/writing",
+    "target": "/series",
     "status": 301
   },
   {
     "path": "/reports/",
-    "target": "/writing",
+    "target": "/series",
     "status": 301
   },
   {
     "path": "/reports/*",
-    "target": "/writing",
+    "target": "/series",
     "status": 301
   },
   {
     "path": "/writing/2026-08-one-person-holdco/",
-    "target": "/writing",
+    "target": "/series",
     "status": 301
   },
   {
@@ -191,107 +191,107 @@
   },
   {
     "path": "/series/building-perfeat/",
-    "target": "/writing",
+    "target": "/series",
     "status": 301
   },
   {
     "path": "/series/solo-by-design/",
-    "target": "/writing",
+    "target": "/series",
     "status": 301
   },
   {
     "path": "/series/from-the-desk/",
-    "target": "/writing",
+    "target": "/series",
     "status": 301
   },
   {
     "path": "/series/life-book/",
-    "target": "/writing",
+    "target": "/series",
     "status": 301
   },
   {
     "path": "/series/experiences/",
-    "target": "/writing",
+    "target": "/series",
     "status": 301
   },
   {
     "path": "/series/human/",
-    "target": "/writing",
+    "target": "/series",
     "status": 301
   },
   {
     "path": "/posts/2026-04-checks-to-code/",
-    "target": "/writing",
+    "target": "/series",
     "status": 301
   },
   {
     "path": "/posts/2026-05-portfolio-of-one/",
-    "target": "/writing",
+    "target": "/series",
     "status": 301
   },
   {
     "path": "/posts/2026-06-company-os/",
-    "target": "/writing",
+    "target": "/series",
     "status": 301
   },
   {
     "path": "/posts/2026-06-four-bets/",
-    "target": "/writing",
+    "target": "/series",
     "status": 301
   },
   {
     "path": "/posts/2026-06-shipping-solo/",
-    "target": "/writing",
+    "target": "/series",
     "status": 301
   },
   {
     "path": "/posts/2026-year-one/",
-    "target": "/writing",
+    "target": "/series",
     "status": 301
   },
   {
     "path": "/posts/first-post/",
-    "target": "/writing",
+    "target": "/series",
     "status": 301
   },
   {
     "path": "/posts/on-building-things/",
-    "target": "/writing",
+    "target": "/series",
     "status": 301
   },
   {
     "path": "/posts/why-people-do-things/",
-    "target": "/writing",
+    "target": "/series",
     "status": 301
   },
   {
     "path": "/posts/*",
-    "target": "/writing",
+    "target": "/series",
     "status": 301
   },
   {
     "path": "/interviews/2026-06-building-solo/",
-    "target": "/writing",
+    "target": "/series",
     "status": 301
   },
   {
     "path": "/interviews/2026-06-why-a-food-diary/",
-    "target": "/writing",
+    "target": "/series",
     "status": 301
   },
   {
     "path": "/interviews/",
-    "target": "/writing",
+    "target": "/series",
     "status": 301
   },
   {
     "path": "/journal/",
-    "target": "/writing",
+    "target": "/series",
     "status": 301
   },
   {
     "path": "/reading/",
-    "target": "/writing",
+    "target": "/series",
     "status": 301
   },
   {
@@ -301,12 +301,12 @@
   },
   {
     "path": "/dispatches/",
-    "target": "/writing",
+    "target": "/series",
     "status": 301
   },
   {
     "path": "/notes/",
-    "target": "/writing",
+    "target": "/series",
     "status": 301
   },
   {
