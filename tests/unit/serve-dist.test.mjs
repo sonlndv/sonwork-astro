@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import { request } from 'node:http';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { brotliDecompressSync, gunzipSync } from 'node:zlib';
@@ -35,6 +35,8 @@ describe('serve-dist compression', () => {
     await writeFile(join(dir, 'index.html'), indexBytes);
     await writeFile(join(dir, '404.html'), notFoundBytes);
     await writeFile(join(dir, 'a.webp'), Buffer.from([0x52, 0x49, 0x46, 0x46, 0, 1, 2, 3, 4, 5, 6, 7]));
+    await mkdir(join(dir, 'images'));
+    await writeFile(join(dir, 'images', 'a.webp'), Buffer.from([0x52, 0x49, 0x46, 0x46, 0, 1, 2, 3, 4, 5, 6, 7]));
     compressed = await startServer(dir, 0, { compress: true });
     plain = await startServer(dir, 0);
   });
@@ -63,6 +65,11 @@ describe('serve-dist compression', () => {
   test('no accept-encoding gives identical bytes and no encoding', async () => {
     const res = await get(compressed.address().port, '/');
     assert.equal(res.headers['content-encoding'], undefined);
+    assert.equal(res.headers['x-content-type-options'], 'nosniff');
+    assert.equal(res.headers['referrer-policy'], 'strict-origin-when-cross-origin');
+    assert.equal(res.headers['permissions-policy'], 'camera=(), microphone=(), geolocation=()');
+    assert.equal(res.headers['content-security-policy'], "frame-ancestors 'none'; object-src 'none'; base-uri 'self'");
+    assert.equal(res.headers['cache-control'], undefined);
     assert.deepEqual(res.body, indexBytes);
   });
 
@@ -73,9 +80,11 @@ describe('serve-dist compression', () => {
   });
 
   test('images are never encoded', async () => {
-    const res = await get(compressed.address().port, '/a.webp', { encoding: 'br' });
+    const res = await get(compressed.address().port, '/images/a.webp', { encoding: 'br' });
     assert.equal(res.status, 200);
     assert.equal(res.headers['content-encoding'], undefined);
+    assert.equal(res.headers['cache-control'], 'public, max-age=86400, stale-while-revalidate=604800');
+    assert.equal(res.headers['x-content-type-options'], 'nosniff');
     assert.equal(res.body.length, 12);
   });
 

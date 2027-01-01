@@ -54,6 +54,13 @@ async function findFile(root, pathname) {
 }
 
 const compressible = new Set(['.html', '.css', '.js', '.json', '.xml', '.txt', '.svg']);
+const securityHeaders = {
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'strict-origin-when-cross-origin',
+  'permissions-policy': 'camera=(), microphone=(), geolocation=()',
+  'content-security-policy': "frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+};
+const assetCache = 'public, max-age=86400, stale-while-revalidate=604800';
 
 // Encodings the request accepts; an entry with q=0 does not count.
 function acceptedEncodings(header) {
@@ -89,7 +96,12 @@ export function startServer(dir = 'dist', port = 4322, { compress = false, noInd
     file ??= join(root, '404.html');
     try {
       let body = await readFile(file);
-      const headers = { 'content-type': types[extname(file)] ?? 'application/octet-stream' };
+      const headers = { 'content-type': types[extname(file)] ?? 'application/octet-stream', ...securityHeaders };
+      if (pathname.startsWith('/images/') || pathname.startsWith('/horizon/') || pathname.startsWith('/fonts/')) {
+        headers['cache-control'] = assetCache;
+      } else if (pathname.startsWith('/_astro/')) {
+        headers['cache-control'] = 'public, max-age=31536000, immutable';
+      }
       if (noIndex) {
         headers['x-robots-tag'] = 'noindex, nofollow, noarchive';
         headers['cache-control'] = 'no-store';
