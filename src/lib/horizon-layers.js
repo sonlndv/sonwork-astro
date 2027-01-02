@@ -1,5 +1,5 @@
-import summits from '../assets/summits.webp?url';
-import woodland from '../assets/woodland.webp?url';
+import summits from '../assets/summits-plate.webp?url';
+import woodland from '../assets/woodland-plate.webp?url';
 import summitPreview from '../assets/summits-preview.webp?url&no-inline';
 import woodlandPreview from '../assets/woodland-preview.webp?url&no-inline';
 

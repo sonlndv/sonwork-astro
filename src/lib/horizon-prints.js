@@ -1,3 +1,8 @@
+export function terrainPlatePlacement(w, depth, layer) {
+  const width = Math.max(w * (1.17 + 0.075 * layer), depth * 0.46 * 3.91);
+  // Keep cleared source margins off the canvas; see docs/HORIZON-TERRAIN.md.
+  return { width, x: -(width - w) * (0.24 + 0.062 * layer) };
+}
 export function clamp01(t) {
   return Math.min(1, Math.max(0, t));
 }
@@ -224,10 +229,9 @@ export function createPrints({ width: w, shore, depth, light, quick = false }, p
       stock = canvas(w, band);
     const ink = stock.getContext('2d', { willReadFrequently: true });
     plates.forEach((layer, i) => {
-      const width = Math.max(w * (1.17 + 0.075 * i), height * 3.91);
-      const offset = 0.24 + 0.062 * i;
+      const { width, x } = terrainPlatePlacement(w, depth, i);
       ink.globalAlpha = (i === 0 ? 0.87 : 1) * 0.88;
-      ink.drawImage(layer, -(width - w) * offset, shore - height - top, width, height);
+      ink.drawImage(layer, x, shore - height - top, width, height);
     });
     const ridgePrint = canvas(w, shore);
     const c = ridgePrint.getContext('2d', { willReadFrequently: true });
